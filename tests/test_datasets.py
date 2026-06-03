@@ -89,3 +89,47 @@ def test_load_csv_empty_file(tmp_path):
     empty.write_bytes(b"")
     with pytest.raises(FDAMEmptyFileError):
         load_csv(empty)
+
+
+# ─── Profiler tests ──────────────────────────────────────────────────────
+from src.datasets.profiler import DatasetProfile, profile_dataset
+
+
+def test_profile_returns_correct_row_column_count():
+    """Row/column counts and column_names match the loaded DataFrame exactly."""
+    df = load_csv(CLASSIFICATION_CSV)
+    profile = profile_dataset(df)
+    assert isinstance(profile, DatasetProfile)
+    assert profile.row_count == 500
+    assert profile.column_count == 10
+    assert set(profile.column_names) == set(df.columns)
+
+
+def test_profile_classifies_numeric_columns():
+    """Continuous numeric columns are detected and have mean/min/max populated."""
+    df = load_csv(CLASSIFICATION_CSV)
+    profile = profile_dataset(df)
+    for col in ("sales_30d", "sales_60d", "qscv_score", "delivery_ratio"):
+        assert col in profile.numeric_columns, f"{col} expected in numeric_columns"
+        assert profile.columns[col].col_type == "numeric"
+        assert profile.columns[col].mean is not None
+
+
+def test_profile_classifies_categorical_columns():
+    """String/object columns without datetime signal are classified as categorical."""
+    df = load_csv(CLASSIFICATION_CSV)
+    profile = profile_dataset(df)
+    for col in ("store_id", "region", "store_type"):
+        assert col in profile.categorical_columns, f"{col} expected in categorical_columns"
+        assert profile.columns[col].col_type == "categorical"
+        assert profile.columns[col].top_categories is not None
+
+
+def test_profile_missing_summary_only_nonzero():
+    """missing_summary contains only columns with missing_ratio > 0."""
+    df = load_csv(CLASSIFICATION_CSV)
+    profile = profile_dataset(df)
+    # target column was generated without NaN
+    assert "sales_drop_next_month" not in profile.missing_summary
+    # all reported ratios are strictly positive
+    assert all(r > 0 for r in profile.missing_summary.values())
