@@ -186,3 +186,61 @@ def test_validate_too_few_rows_warning():
     result = validate_dataset(df, task="classification", target="sales_drop_next_month")
     assert result.is_valid is True          # still valid — warning only
     assert any("rows" in w.lower() for w in result.warnings)
+
+
+# ─── Registry tests ──────────────────────────────────────────────────────
+from src.datasets.registry import DatasetRecord, register_dataset, list_datasets
+
+
+@pytest.fixture()
+def isolated_registry(tmp_path, monkeypatch):
+    """Redirect METADATA_DIR to a fresh temp directory for each test."""
+    monkeypatch.setenv("METADATA_DIR", str(tmp_path))
+    get_settings.cache_clear()
+    # Seed the empty registry file
+    (tmp_path / "datasets.json").write_text("[]", encoding="utf-8")
+    yield tmp_path
+    get_settings.cache_clear()
+
+
+def test_register_dataset_creates_record(isolated_registry):
+    """register_dataset returns a DatasetRecord with the correct dataset_id format."""
+    df = load_csv(CLASSIFICATION_CSV)
+    profile = profile_dataset(df)
+    record = register_dataset(CLASSIFICATION_CSV, "clf_test", profile)
+    assert isinstance(record, DatasetRecord)
+    assert record.dataset_name == "clf_test"
+    assert record.row_count == 500
+    assert record.column_count == 10
+    assert len(record.file_hash) == 64      # SHA-256 hex
+
+
+def test_dataset_id_format(isolated_registry):
+    """dataset_id must match the pattern ds_YYYYMMDD_NNNN."""
+    import re
+    df = load_csv(CLASSIFICATION_CSV)
+    profile = profile_dataset(df)
+    record = register_dataset(CLASSIFICATION_CSV, "clf_test", profile)
+    assert re.match(r"^ds_\d{8}_\d{4}$", record.dataset_id), (
+        f"dataset_id '{record.dataset_id}' does not match ds_YYYYMMDD_NNNN"
+    )
+
+
+def test_register_same_file_twice_returns_same_record(isolated_registry):
+    """Registering the same file twice (same hash) returns the original record."""
+    df = load_csv(CLASSIFICATION_CSV)
+    profile = profile_dataset(df)
+    first = register_dataset(CLASSIFICATION_CSV, "clf_first", profile)
+    second = register_dataset(CLASSIFICATION_CSV, "clf_second", profile)
+    assert first.dataset_id == second.dataset_id
+    assert first.file_hash == second.file_hash
+
+
+def test_list_datasets_after_register(isolated_registry):
+    """list_datasets returns exactly one entry after a single registration."""
+    df = load_csv(CLASSIFICATION_CSV)
+    profile = profile_dataset(df)
+    register_dataset(CLASSIFICATION_CSV, "clf_test", profile)
+    datasets = list_datasets()
+    assert len(datasets) == 1
+    assert datasets[0].dataset_name == "clf_test"
