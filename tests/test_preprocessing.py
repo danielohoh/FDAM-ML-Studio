@@ -21,7 +21,7 @@ import pytest
 from src.config.settings import get_settings
 from src.datasets.loader import load_csv
 from src.datasets.profiler import DatasetProfile, profile_dataset
-from src.preprocessing.cleaner import CleanConfig, CleanResult, clean_dataframe
+from src.preprocessing.cleaner import CleanResult, clean_dataframe
 from src.preprocessing.encoder import EncodeResult, encode_categoricals
 from src.preprocessing.leakage_checker import LeakageCheckResult, check_leakage
 from src.preprocessing.splitter import SplitResult, split_dataset
