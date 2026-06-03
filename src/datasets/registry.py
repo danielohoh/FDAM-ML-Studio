@@ -22,8 +22,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+from contextlib import suppress
 from dataclasses import asdict, dataclass
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from src.config.constants import DATASETS_REGISTRY_FILE
@@ -91,10 +92,8 @@ def _next_dataset_id(existing: list[dict]) -> str:
     for rec in existing:
         did: str = rec.get("dataset_id", "")
         if did.startswith(prefix):
-            try:
+            with suppress(ValueError):
                 seq = max(seq, int(did[len(prefix):]) + 1)
-            except ValueError:
-                pass
     return f"{prefix}{seq:04d}"
 
 

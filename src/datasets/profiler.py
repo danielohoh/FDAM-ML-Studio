@@ -164,8 +164,8 @@ def profile_dataset(df: pd.DataFrame) -> DatasetProfile:
             missing[col] = prof.missing_ratio
 
     return DatasetProfile(
-        row_count=int(len(df)),
-        column_count=int(len(df.columns)),
+        row_count=len(df),
+        column_count=len(df.columns),
         column_names=list(df.columns),
         columns=columns,
         numeric_columns=numeric,

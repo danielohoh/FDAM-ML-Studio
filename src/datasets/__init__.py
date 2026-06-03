@@ -35,22 +35,22 @@ from src.datasets.validator import (
 )
 
 __all__ = [
+    # profiler
+    "ColumnProfile",
+    "DatasetProfile",
+    # registry
+    "DatasetRecord",
     # loader
     "FDAMDatasetError",
     "FDAMEmptyFileError",
     "FDAMEncodingError",
     "FDAMFileSizeError",
-    "load_csv",
-    # profiler
-    "ColumnProfile",
-    "DatasetProfile",
-    "profile_dataset",
-    # registry
-    "DatasetRecord",
-    "get_dataset_by_id",
-    "list_datasets",
-    "register_dataset",
     # validator
     "ValidationResult",
+    "get_dataset_by_id",
+    "list_datasets",
+    "load_csv",
+    "profile_dataset",
+    "register_dataset",
     "validate_dataset",
 ]

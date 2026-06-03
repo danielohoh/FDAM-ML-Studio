@@ -12,13 +12,20 @@ Test counts by module:
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import pandas as pd
 import pytest
 
 from src.config.settings import get_settings
+from src.datasets.loader import (
+    FDAMDatasetError,
+    FDAMEmptyFileError,
+    load_csv,
+)
+from src.datasets.profiler import DatasetProfile, profile_dataset
+from src.datasets.registry import DatasetRecord, list_datasets, register_dataset
+from src.datasets.validator import ValidationResult, validate_dataset
 
 # ─── Shared fixtures & paths ─────────────────────────────────────────────
 SAMPLES_DIR = Path("data/samples")
@@ -36,11 +43,6 @@ def _clear_settings_cache():
 
 
 # ─── Loader tests ────────────────────────────────────────────────────────
-from src.datasets.loader import (
-    FDAMDatasetError,
-    FDAMEmptyFileError,
-    load_csv,
-)
 
 
 def test_load_csv_classification_sample():
@@ -92,9 +94,6 @@ def test_load_csv_empty_file(tmp_path):
 
 
 # ─── Profiler tests ──────────────────────────────────────────────────────
-from src.datasets.profiler import DatasetProfile, profile_dataset
-
-
 def test_profile_returns_correct_row_column_count():
     """Row/column counts and column_names match the loaded DataFrame exactly."""
     df = load_csv(CLASSIFICATION_CSV)
@@ -136,9 +135,6 @@ def test_profile_missing_summary_only_nonzero():
 
 
 # ─── Validator tests ─────────────────────────────────────────────────────
-from src.datasets.validator import ValidationResult, validate_dataset
-
-
 def test_validate_classification_valid():
     """A well-formed classification dataset passes with no errors."""
     df = load_csv(CLASSIFICATION_CSV)
@@ -189,9 +185,6 @@ def test_validate_too_few_rows_warning():
 
 
 # ─── Registry tests ──────────────────────────────────────────────────────
-from src.datasets.registry import DatasetRecord, register_dataset, list_datasets
-
-
 @pytest.fixture()
 def isolated_registry(tmp_path, monkeypatch):
     """Redirect METADATA_DIR to a fresh temp directory for each test."""

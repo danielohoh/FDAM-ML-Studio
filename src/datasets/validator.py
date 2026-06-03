@@ -144,7 +144,6 @@ def validate_dataset(
             )
         else:
             # Rule 9 (warning): class imbalance
-            total = df[target].dropna().shape[0]
             value_counts = df[target].value_counts(normalize=True)
             imbalanced = [
                 cls
