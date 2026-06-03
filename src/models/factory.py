@@ -81,13 +81,15 @@ def create_model(
                 from sklearn.linear_model import LogisticRegression
 
                 return LogisticRegression(
-                    random_state=rs, max_iter=1000, solver="lbfgs"
+                    random_state=rs, max_iter=1000, solver="lbfgs",
+                    class_weight="balanced",
                 )
             if model_key == MODEL_RANDOM_FOREST:
                 from sklearn.ensemble import RandomForestClassifier
 
                 return RandomForestClassifier(
-                    random_state=rs, n_estimators=100, n_jobs=-1
+                    random_state=rs, n_estimators=100, n_jobs=-1,
+                    class_weight="balanced",
                 )
             if model_key == MODEL_LIGHTGBM:
                 from lightgbm import LGBMClassifier
