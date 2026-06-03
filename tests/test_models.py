@@ -9,17 +9,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pandas as pd
 import pytest
 
 from src.config.settings import get_settings
 from src.datasets.loader import load_csv
 from src.datasets.profiler import profile_dataset
+from src.evaluation.evaluator import ModelMetrics, evaluate_model, select_best_model
+from src.evaluation.feature_importance import FeatureImportanceRow, get_feature_importance
 from src.models.factory import FDAMModelError, create_model
 from src.models.selector import ModelSelectionError, select_models
 from src.models.trainer import TrainResult, train_all, train_single
-from src.evaluation.evaluator import ModelMetrics, evaluate_model, select_best_model
-from src.evaluation.feature_importance import FeatureImportanceRow, get_feature_importance
 from src.preprocessing.cleaner import clean_dataframe
 from src.preprocessing.encoder import encode_categoricals
 from src.preprocessing.splitter import split_dataset
@@ -134,7 +133,7 @@ def test_selector_invalid_model_key_raises():
 # ─── Trainer tests ────────────────────────────────────────────────────────
 def test_train_single_classification_succeeds(clf_split):
     """train_single trains a LogisticRegression and returns a successful TrainResult."""
-    split, feature_names = clf_split
+    split, _feature_names = clf_split
     model = create_model("classification", "logistic_regression")
     result = train_single("logistic_regression", model, split.X_train, split.y_train, "classification")
     assert isinstance(result, TrainResult)
