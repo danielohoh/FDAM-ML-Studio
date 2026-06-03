@@ -6,7 +6,6 @@ All tests use an isolated temp directory for MODEL_DIR and METADATA_DIR.
 """
 from __future__ import annotations
 
-import csv
 import json
 from pathlib import Path
 
@@ -17,11 +16,17 @@ import pytest
 
 from src.config.constants import STATUS_EXPERIMENT, STATUS_PRODUCTION, STATUS_STAGING
 from src.config.settings import get_settings
-from src.evaluation.evaluator import ModelMetrics, evaluate_model
+from src.evaluation.evaluator import evaluate_model
 from src.models.factory import create_model
 from src.models.trainer import train_single
 from src.preprocessing.feature_schema import FeatureSchema
-from src.registry.model_registry import ModelRecord, archive_model, get_model, list_model_versions, promote_to_production
+from src.registry.model_registry import (
+    ModelRecord,
+    archive_model,
+    get_model,
+    list_model_versions,
+    promote_to_production,
+)
 from src.registry.model_saver import save_model
 from src.registry.versioning import get_next_version
 
@@ -54,7 +59,8 @@ def tiny_clf_artifacts():
     """Tiny 50-row classification model, metrics, and feature schema for tests."""
     rng = np.random.default_rng(42)
     X = pd.DataFrame({"f1": rng.random(50), "f2": rng.random(50)})
-    y = pd.Series([0] * 40 + [1] * 10, name="target")
+    # Interleave classes so both appear in train AND test splits
+    y = pd.Series([0 if i % 5 != 0 else 1 for i in range(50)], name="target")
     X_train, X_test = X[:40].copy(), X[40:].copy()
     y_train, y_test = y[:40].copy(), y[40:].copy()
 
