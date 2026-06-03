@@ -105,70 +105,70 @@ VERSION_PREFIX = "v"
 SAMPLE_PREDICTIONS_COUNT = 100
 
 __all__ = [
-    # Task types
-    "TASK_CLASSIFICATION",
-    "TASK_REGRESSION",
-    "TASK_ANOMALY",
-    "TASK_CLUSTERING",
-    "SUPPORTED_TASKS",
-    # Classification models
-    "MODEL_LOGISTIC_REGRESSION",
-    "MODEL_RANDOM_FOREST",
-    "MODEL_LIGHTGBM",
-    "MODEL_XGBOOST",
-    "MODEL_CATBOOST",
-    # Regression model
-    "MODEL_LINEAR_REGRESSION",
-    # Anomaly models
-    "MODEL_ISOLATION_FOREST",
-    "MODEL_LOF",
-    "MODEL_ONE_CLASS_SVM",
-    # Deployment status
-    "STATUS_EXPERIMENT",
-    "STATUS_STAGING",
-    "STATUS_PRODUCTION",
-    "STATUS_ARCHIVED",
+    "ALLOWED_EXTENSIONS",
+    "ANOMALY_MODELS",
+    "CATEGORICAL_FILL_VALUE",
+    # Task-to-models maps
+    "CLASSIFICATION_MODELS",
+    # Metadata filenames
+    "DATASETS_REGISTRY_FILE",
+    "DEFAULT_RANDOM_STATE",
+    # Default values
+    "DEFAULT_TEST_RATIO",
+    "DEFAULT_THRESHOLD",
+    "DEFAULT_TRAIN_RATIO",
+    "IMBALANCE_WARNING_THRESHOLD",
+    "JOB_CANCELED",
+    "JOB_FAILED",
     # Job status
     "JOB_PENDING",
     "JOB_RUNNING",
     "JOB_SUCCESS",
-    "JOB_FAILED",
-    "JOB_CANCELED",
+    # File limits
+    "MAX_UPLOAD_SIZE_MB",
+    "METRIC_ACCURACY",
     # Classification metrics
     "METRIC_F1",
-    "METRIC_RECALL",
-    "METRIC_PRECISION",
-    "METRIC_ROC_AUC",
-    "METRIC_ACCURACY",
     # Regression metrics
     "METRIC_MAE",
     "METRIC_MSE",
-    "METRIC_RMSE",
+    "METRIC_PRECISION",
     "METRIC_R2",
-    # Default values
-    "DEFAULT_TEST_RATIO",
-    "DEFAULT_RANDOM_STATE",
-    "DEFAULT_THRESHOLD",
-    "DEFAULT_TRAIN_RATIO",
+    "METRIC_RECALL",
+    "METRIC_RMSE",
+    "METRIC_ROC_AUC",
     "MIN_ROWS_WARNING",
-    "IMBALANCE_WARNING_THRESHOLD",
-    # Task-to-models maps
-    "CLASSIFICATION_MODELS",
-    "REGRESSION_MODELS",
-    "ANOMALY_MODELS",
-    # Metadata filenames
-    "DATASETS_REGISTRY_FILE",
-    "TRAINING_JOBS_FILE",
+    "MODEL_CATBOOST",
+    # Anomaly models
+    "MODEL_ISOLATION_FOREST",
+    "MODEL_LIGHTGBM",
+    # Regression model
+    "MODEL_LINEAR_REGRESSION",
+    "MODEL_LOF",
+    # Classification models
+    "MODEL_LOGISTIC_REGRESSION",
+    "MODEL_ONE_CLASS_SVM",
+    "MODEL_RANDOM_FOREST",
     "MODEL_REGISTRY_FILE",
-    "PREDICTION_LOGS_FILE",
-    # File limits
-    "MAX_UPLOAD_SIZE_MB",
-    "ALLOWED_EXTENSIONS",
+    "MODEL_XGBOOST",
     # Missing value strategy
     "NUMERIC_FILL_STRATEGY",
-    "CATEGORICAL_FILL_VALUE",
-    # Versioning
-    "VERSION_PREFIX",
+    "PREDICTION_LOGS_FILE",
+    "REGRESSION_MODELS",
     # Sampling
     "SAMPLE_PREDICTIONS_COUNT",
+    "STATUS_ARCHIVED",
+    # Deployment status
+    "STATUS_EXPERIMENT",
+    "STATUS_PRODUCTION",
+    "STATUS_STAGING",
+    "SUPPORTED_TASKS",
+    "TASK_ANOMALY",
+    # Task types
+    "TASK_CLASSIFICATION",
+    "TASK_CLUSTERING",
+    "TASK_REGRESSION",
+    "TRAINING_JOBS_FILE",
+    # Versioning
+    "VERSION_PREFIX",
 ]
