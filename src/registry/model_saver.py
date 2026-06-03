@@ -119,7 +119,11 @@ def save_model(
     _write_json(model_dir / "metrics.json", metrics.metrics)
 
     # ── features.json ────────────────────────────────────────────────────
-    _write_json(model_dir / "features.json", feature_schema.to_dict())
+    features_dict = feature_schema.to_dict()
+    if feature_names:
+        # Persist ordered feature list for predictor column alignment
+        features_dict["feature_names"] = list(feature_names)
+    _write_json(model_dir / "features.json", features_dict)
 
     # ── config.json ──────────────────────────────────────────────────────
     config: dict = {
