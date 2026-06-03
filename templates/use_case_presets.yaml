@@ -1,0 +1,3 @@
+# FDAM ML Studio - use case presets.
+# TODO(MVP-3 / templates): populate per docs/spec.md section 4.1.1.
+use_case_presets: {}
