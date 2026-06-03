@@ -9,8 +9,6 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-import numpy as np
-import pandas as pd
 import pytest
 
 from src.config.settings import get_settings
@@ -25,9 +23,9 @@ from src.preprocessing.feature_schema import FeatureSchema
 from src.preprocessing.splitter import split_dataset
 from src.registry.model_registry import promote_to_production
 from src.registry.model_saver import save_model
-from src.serving.predictor import FDAMPredictionError, load_model_artifacts, predict_single
 from src.serving.batch_predictor import BatchPredictResult, predict_batch
 from src.serving.prediction_logger import log_prediction
+from src.serving.predictor import FDAMPredictionError, load_model_artifacts, predict_single
 
 # ─── Shared paths ────────────────────────────────────────────────────────
 CLASSIFICATION_CSV = Path("data/samples/sample_classification.csv")
