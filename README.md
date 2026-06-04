@@ -6,7 +6,7 @@ FDAM ML Studio is a general-purpose ML model builder for FDAM developers and dat
 
 ## Status
 
-**Phase 5-A complete** — Docker Compose MVP packaging (backend + frontend, healthchecks, volume mounts, Makefile). Phase 3-F (Settings + Dashboard), Phase 3-A–3-E (full React UI), Phase 2 (API), and Phase 1 (CLI) are all complete. See `docs/spec.md` for the full roadmap.
+**Phase 4-A complete** — PostgreSQL DB infrastructure added (SQLAlchemy 2.x ORM models, Alembic migrations, async session factory). JSON backend remains the default (`STORAGE_BACKEND=json`). Phase 5-A (Docker Compose), Phase 3-F (Settings + Dashboard), Phase 3-A–3-E (full React UI), Phase 2 (API), and Phase 1 (CLI) are all complete. See `docs/spec.md` for the full roadmap.
 
 ## Prerequisites
 
@@ -456,7 +456,75 @@ Navigate to <http://localhost:8000/docs> to test interactively:
 
 ```bash
 pytest -v
-# 174+ tests pass (Phase 1-A through Phase 2-B-4)
+# 203+ tests pass (Phase 1-A through Phase 4-A)
+```
+
+---
+
+## Database (Phase 4-A)
+
+Phase 4-A는 JSON 기반 메타데이터 저장소를 그대로 유지하면서 PostgreSQL 마이그레이션을 위한 **기반 인프라**만 추가합니다.
+
+### 현재 기본값: JSON 백엔드
+
+아무것도 변경하지 않아도 기존과 동일하게 동작합니다.
+
+```bash
+# 기본값 — JSON 파일 기반 (Phase 1~3 동일 동작)
+STORAGE_BACKEND=json
+```
+
+### Alembic 마이그레이션 (SQLite 로컬 개발)
+
+PostgreSQL 없이 로컬 SQLite 파일로 스키마를 확인할 수 있습니다.
+
+```bash
+# 로컬 SQLite 파일에 테이블 생성
+alembic upgrade head
+
+# 현재 리비전 확인
+alembic current
+
+# 롤백
+alembic downgrade -1
+
+# SQL 스크립트 생성 (리뷰용)
+alembic upgrade head --sql
+```
+
+### Alembic 마이그레이션 (PostgreSQL)
+
+```bash
+# .env 파일에 설정
+DATABASE_URL=postgresql+asyncpg://fdam:password@localhost:5432/fdam_ml
+
+# 마이그레이션 실행
+alembic upgrade head
+```
+
+### 환경변수 요약
+
+| 변수 | 기본값 | 설명 |
+|------|--------|------|
+| `STORAGE_BACKEND` | `json` | `json` = JSON 파일(기본), `postgres` = PostgreSQL |
+| `DATABASE_URL` | `sqlite+aiosqlite:///./fdam_ml_dev.db` | SQLAlchemy async DB URL |
+| `TEST_DATABASE_URL` | `sqlite+aiosqlite:///:memory:` | 테스트용 in-memory SQLite |
+
+> **중요**: `STORAGE_BACKEND=json`이 기본값이므로 `DATABASE_URL`을 설정하지 않아도 기존 CLI, FastAPI, React, Docker Compose 모두 그대로 동작합니다.
+
+### DB 모듈 구조
+
+```
+src/db/
+├── __init__.py          # 공개 API 재내보내기
+├── base.py              # DeclarativeBase, TimestampMixin, pk_bigint
+├── session.py           # create_async_engine, AsyncSessionLocal, get_db_session
+└── models/
+    ├── __init__.py
+    ├── dataset.py        # DatasetORM     → datasets 테이블
+    ├── training_job.py   # TrainingJobORM → training_jobs 테이블
+    ├── model_version.py  # ModelVersionORM → model_versions 테이블
+    └── prediction_log.py # PredictionLogORM → prediction_logs 테이블
 ```
 
 ---
@@ -1157,6 +1225,7 @@ fdam-ml-studio/
 | **Phase 3-E** ✅ | Prediction UI: 단건 JSON 예측, 배치 CSV 예측, 결과 표시 |
 | **Phase 3-F** ✅ | 통합 검증: Dashboard 고도화, Settings 화면, localStorage API 설정 |
 | **Phase 4** | DB ingestion (PostgreSQL via SQLAlchemy metadata) |
+| **Phase 4-A** ✅ | DB infra: SQLAlchemy ORM models, Alembic migrations, async session (JSON default) |
 | **Phase 5-A** ✅ | Docker Compose MVP: backend + frontend + healthchecks + Makefile |
 | **Phase 5-B** | Docker Compose 고도화: nginx reverse proxy, 멀티 환경, production hardening |
 | **Phase 6** | FDAM Spring 서비스 연동 + AI dashboard |

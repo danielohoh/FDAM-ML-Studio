@@ -47,6 +47,11 @@ htmlcov/
 /outputs/predictions/*
 !/outputs/predictions/.gitkeep
 
+# SQLite dev/test databases (Phase 4)
+*.db
+*.db-shm
+*.db-wal
+
 # Frontend
 frontend/node_modules/
 frontend/dist/

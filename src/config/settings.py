@@ -88,6 +88,31 @@ class Settings(BaseSettings):
         description="Fallback decoding for Korean-locale CSVs.",
     )
 
+    # ── Storage backend (Phase 4) ──────────────────────────────────────
+    STORAGE_BACKEND: str = Field(
+        default="json",
+        description=(
+            "Metadata storage backend. "
+            "'json' = local JSON/JSONL files (default, Phase 1-3 behaviour). "
+            "'postgres' = PostgreSQL via SQLAlchemy (Phase 4+)."
+        ),
+    )
+    DATABASE_URL: str = Field(
+        default="sqlite+aiosqlite:///./fdam_ml_dev.db",
+        description=(
+            "SQLAlchemy async database URL. "
+            "Default is a local SQLite file for development/testing. "
+            "For PostgreSQL: postgresql+asyncpg://user:pass@host:5432/dbname"
+        ),
+    )
+    TEST_DATABASE_URL: str = Field(
+        default="sqlite+aiosqlite:///:memory:",
+        description=(
+            "SQLAlchemy async database URL used by the test suite. "
+            "Defaults to in-memory SQLite so no external DB is needed."
+        ),
+    )
+
     # ── Validators ────────────────────────────────────────────────────
     @field_validator("DATA_DIR", "MODEL_DIR", "METADATA_DIR", "OUTPUT_DIR", mode="after")
     @classmethod
