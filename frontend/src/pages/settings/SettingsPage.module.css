@@ -1,0 +1,295 @@
+.page {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* ── Page header ── */
+.pageTitle {
+  font-size: var(--font-size-2xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+  letter-spacing: -0.5px;
+}
+
+.pageSubtitle {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
+  margin-top: var(--space-1);
+  line-height: var(--line-height-normal);
+}
+
+/* ── Section ── */
+.sectionTitle {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-900);
+  margin-bottom: var(--space-2);
+  letter-spacing: -0.2px;
+}
+
+.sectionDesc {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
+  line-height: var(--line-height-normal);
+  margin-bottom: var(--space-5);
+}
+
+/* ── Fields ── */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-800);
+}
+
+.labelOptional {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-gray-500);
+  margin-left: var(--space-2);
+}
+
+.input {
+  height: 42px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-900);
+  background: var(--color-surface);
+  transition: border-color 0.15s ease;
+  outline: none;
+  width: 100%;
+}
+
+.input:focus {
+  border-color: var(--color-primary);
+}
+
+.keyInputRow {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.keyInputRow .input {
+  flex: 1;
+}
+
+.toggleVisBtn {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-gray-50);
+  font-size: 16px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.12s ease;
+}
+
+.toggleVisBtn:hover {
+  background: var(--color-gray-100);
+}
+
+.hint {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
+  line-height: var(--line-height-normal);
+}
+
+/* ── Test result ── */
+.testResult {
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  margin-bottom: var(--space-4);
+  border: 1px solid var(--color-border);
+  background: var(--color-gray-50);
+  line-height: var(--line-height-normal);
+}
+
+.testSuccess {
+  background: var(--color-success-bg);
+  border-color: #A7F3D0;
+  color: var(--color-success-text);
+}
+
+.testError {
+  background: var(--color-danger-bg);
+  border-color: #FCA5A5;
+  color: var(--color-danger-text);
+}
+
+.testLoading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-gray-600);
+}
+
+/* ── Actions ── */
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.testBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px var(--space-4);
+  background: var(--color-gray-100);
+  color: var(--color-gray-700);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  transition: background 0.12s ease;
+  cursor: pointer;
+}
+
+.testBtn:hover:not(:disabled) {
+  background: var(--color-gray-200);
+}
+
+.testBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.saveBtn {
+  padding: 10px var(--space-5);
+  background: var(--color-primary);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  transition: background 0.15s ease;
+  cursor: pointer;
+}
+
+.saveBtn:hover {
+  background: var(--color-primary-hover);
+}
+
+.resetBtn {
+  padding: 10px var(--space-4);
+  background: none;
+  color: var(--color-gray-500);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  transition: color 0.12s ease;
+  cursor: pointer;
+}
+
+.resetBtn:hover {
+  color: var(--color-gray-800);
+}
+
+.saveMsg {
+  font-size: var(--font-size-sm);
+  color: var(--color-success-text);
+  font-weight: var(--font-weight-medium);
+}
+
+/* ── Info grid ── */
+.infoGrid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.infoRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.infoLabel {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
+  min-width: 120px;
+  flex-shrink: 0;
+}
+
+.infoValue {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-800);
+  font-weight: var(--font-weight-medium);
+  font-family: 'Menlo', 'Monaco', monospace;
+  word-break: break-all;
+}
+
+/* ── Guide ── */
+.guideSteps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+}
+
+.guideStep {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.guideNum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: var(--color-primary);
+  color: #fff;
+  border-radius: 50%;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-bold);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.guideTitle {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-800);
+  margin-bottom: var(--space-1);
+}
+
+.guideDesc {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-500);
+  line-height: var(--line-height-normal);
+}
+
+.guideCode {
+  display: block;
+  font-family: 'Menlo', 'Monaco', monospace;
+  font-size: 12px;
+  color: var(--color-gray-700);
+  background: var(--color-gray-50);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  margin-top: var(--space-1);
+  white-space: pre;
+  line-height: 1.6;
+}

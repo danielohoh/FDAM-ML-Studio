@@ -1,0 +1,143 @@
+.loadingCenter {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8) 0;
+}
+
+/* ── Table wrapper ── */
+.tableWrapper {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+}
+
+/* ── Header row ── */
+.headerRow {
+  background: var(--color-gray-50);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.th {
+  padding: var(--space-3) var(--space-4);
+  text-align: left;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-500);
+  white-space: nowrap;
+  letter-spacing: 0.3px;
+}
+
+/* ── Body rows ── */
+.bodyRow {
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.bodyRow:last-child {
+  border-bottom: none;
+}
+
+.bodyRow:hover {
+  background: var(--color-gray-50);
+}
+
+.td {
+  padding: var(--space-3) var(--space-4);
+  vertical-align: middle;
+}
+
+/* ── Cell contents ── */
+.modelName {
+  display: block;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-900);
+}
+
+.jobId {
+  display: block;
+  font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+  font-size: 11px;
+  color: var(--color-gray-400);
+  margin-top: 2px;
+  letter-spacing: 0.3px;
+}
+
+.datasetId {
+  font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+  font-size: 11px;
+  color: var(--color-gray-500);
+  letter-spacing: 0.3px;
+}
+
+.dateCell {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
+  white-space: nowrap;
+}
+
+/* ── Task badge ── */
+.taskBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px var(--space-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.taskClassification {
+  background: #EEF2FF;
+  color: #3730A3;
+}
+
+.taskRegression {
+  background: #FFF7ED;
+  color: #92400E;
+}
+
+.taskAnomaly {
+  background: #FDF4FF;
+  color: #6B21A8;
+}
+
+/* ── Result column ── */
+.result {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.resultName {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-700);
+}
+
+.resultVersion {
+  font-size: var(--font-size-xs);
+  padding: 2px 6px;
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+  border-radius: var(--radius-full);
+  font-weight: var(--font-weight-medium);
+}
+
+.failedText {
+  font-size: var(--font-size-xs);
+  color: var(--color-danger-text);
+}
+
+.pendingText {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-300);
+}

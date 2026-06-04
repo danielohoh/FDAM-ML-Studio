@@ -1,0 +1,149 @@
+/* ── Card highlight for production models ── */
+.productionCard {
+  border-color: #A7F3D0;
+  box-shadow: 0 0 0 1px #A7F3D0, var(--shadow-card);
+}
+
+/* ── Card body ── */
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* ── Top row: name + arrow ── */
+.cardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.nameGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 0;
+}
+
+.productionDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-success);
+  flex-shrink: 0;
+}
+
+.modelName {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-900);
+  word-break: break-word;
+}
+
+.cardArrow {
+  font-size: var(--font-size-sm);
+  color: var(--color-gray-300);
+  flex-shrink: 0;
+  transition: color 0.12s ease;
+  margin-top: 2px;
+}
+
+.cardBody:hover .cardArrow {
+  color: var(--color-primary);
+}
+
+/* ── Meta row: task + algorithm ── */
+.metaRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.taskBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px var(--space-2);
+  background: var(--color-gray-100);
+  color: var(--color-gray-600);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+}
+
+.algorithm {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
+}
+
+/* ── Versions row ── */
+.versionsRow {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.versionItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.versionLabel {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-400);
+}
+
+.versionValue {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-gray-700);
+  font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+}
+
+.versionValueProd {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-success-text);
+  font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+}
+
+/* ── Primary metric ── */
+.metricRow {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.metricKey {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
+}
+
+.metricVal {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-gray-900);
+  letter-spacing: -0.3px;
+}
+
+/* ── Footer ── */
+.cardFooter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+}
+
+.footerItem {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-400);
+}
+
+.footerDivider {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-300);
+}
