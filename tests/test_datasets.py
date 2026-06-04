@@ -93,6 +93,56 @@ def test_load_csv_empty_file(tmp_path):
         load_csv(empty)
 
 
+def test_load_csv_utf8_bom_file(tmp_path):
+    """A UTF-8 BOM (utf-8-sig) CSV is parsed correctly, including Korean values.
+
+    This covers the Excel-friendly encoding used by sample CSV fixtures.
+    The BOM bytes (EF BB BF) must not bleed into column names or cell values.
+    """
+    bom_csv = tmp_path / "bom_test.csv"
+    content = "store_id,region,store_type,value\nS0001,서울,직영,100\nS0002,부산,가맹,200\n"
+    bom_csv.write_bytes(b"\xef\xbb\xbf" + content.encode("utf-8"))
+
+    df = load_csv(bom_csv)
+
+    assert list(df.columns) == ["store_id", "region", "store_type", "value"]
+    assert len(df) == 2
+    assert df["region"].tolist() == ["서울", "부산"]
+    assert df["store_type"].tolist() == ["직영", "가맹"]
+
+
+def test_sample_csvs_have_utf8_bom():
+    """All three sample CSV fixtures are saved with UTF-8 BOM for Excel compatibility."""
+    for csv_path in (CLASSIFICATION_CSV, REGRESSION_CSV, ANOMALY_CSV):
+        bom = csv_path.read_bytes()[:3]
+        assert bom == b"\xef\xbb\xbf", (
+            f"{csv_path.name} is missing UTF-8 BOM. "
+            "Run data/samples/generate_samples.py to regenerate."
+        )
+
+
+def test_sample_csvs_korean_region_values():
+    """Sample CSVs contain the expected Korean region values."""
+    expected_regions = {"서울", "인천", "부산", "대전", "광주"}
+    for csv_path in (CLASSIFICATION_CSV, REGRESSION_CSV, ANOMALY_CSV):
+        df = load_csv(csv_path)
+        actual = set(df["region"].dropna().unique())
+        assert actual == expected_regions, (
+            f"{csv_path.name}: expected regions {expected_regions}, got {actual}"
+        )
+
+
+def test_sample_csvs_korean_store_type_values():
+    """Sample CSVs contain the expected Korean store_type values."""
+    expected_types = {"직영", "가맹", "특수"}
+    for csv_path in (CLASSIFICATION_CSV, REGRESSION_CSV, ANOMALY_CSV):
+        df = load_csv(csv_path)
+        actual = set(df["store_type"].dropna().unique())
+        assert actual == expected_types, (
+            f"{csv_path.name}: expected store_types {expected_types}, got {actual}"
+        )
+
+
 # ─── Profiler tests ──────────────────────────────────────────────────────
 def test_profile_returns_correct_row_column_count():
     """Row/column counts and column_names match the loaded DataFrame exactly."""
