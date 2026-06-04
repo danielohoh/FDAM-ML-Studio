@@ -1,20 +1,15 @@
-"""FDAM ML Studio - CLI prediction entrypoint.
+"""Compatibility wrapper: ``python predict.py [options]`` ≡ ``python -m src.cli.main predict [options]``.
 
-This file is a Phase 1-A placeholder. The full prediction CLI lands in MVP-1.
-
-Planned usage (not yet functional):
-    python predict.py \\
-        --model-name sample_predictor \\
-        --version v1 \\
-        --input data/samples/predict_sample.csv \\
-        --output outputs/predictions/result.csv
+All options are forwarded to the ``predict`` sub-command of the main CLI app.
+See ``python -m src.cli.main predict --help`` for the full option reference.
 """
 from __future__ import annotations
 
-# TODO(MVP-1): wire up Typer app, model loader, predictor, output writer.
+import sys
+
+from src.cli.main import app
 
 if __name__ == "__main__":
-    raise SystemExit(
-        "predict.py is a placeholder for MVP-1. "
-        "See docs/spec.md section 22 for the planned implementation."
-    )
+    # Insert the sub-command name so the root app routes to ``predict``
+    sys.argv.insert(1, "predict")
+    app()
