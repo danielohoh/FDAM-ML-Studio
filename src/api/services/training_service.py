@@ -30,13 +30,7 @@ from src.datasets.loader import load_csv
 from src.datasets.profiler import profile_dataset
 from src.datasets.registry import DatasetRecord
 from src.evaluation.evaluator import ModelMetrics, evaluate_model, select_best_model
-from src.jobs.job_registry import (
-    TrainingJobRecord,
-    create_job,
-    get_job,
-    list_jobs,
-    update_job,
-)
+from src.jobs.job_registry import TrainingJobRecord
 from src.models.selector import select_models
 from src.models.trainer import train_all
 from src.preprocessing.cleaner import clean_dataframe
@@ -46,7 +40,7 @@ from src.preprocessing.leakage_checker import check_leakage
 from src.preprocessing.splitter import split_dataset
 from src.registry.model_registry import ModelRecord, promote_to_production
 from src.registry.model_saver import save_model
-from src.repositories import get_dataset_repository
+from src.repositories import get_dataset_repository, get_training_job_repository
 
 logger = logging.getLogger(__name__)
 
@@ -245,7 +239,8 @@ def run_training_job(req: TrainingJobRequest) -> TrainingJobRecord:
         raise ModelSelectionValidationError(str(exc)) from exc
 
     # ── 3. Create job (status=pending) ────────────────────────────────────
-    job = create_job(
+    _job_repo = get_training_job_repository()
+    job = _job_repo.create_job(
         dataset_id=req.dataset_id,
         model_name=req.model_name,
         task=req.task,
@@ -259,7 +254,7 @@ def run_training_job(req: TrainingJobRequest) -> TrainingJobRecord:
 
     try:
         # ── 4. Mark running ───────────────────────────────────────────────
-        job = update_job(job.job_id, status=JOB_RUNNING, started_at=_now_kst())
+        job = _job_repo.update_job(job.job_id, status=JOB_RUNNING, started_at=_now_kst())
 
         # ── 5. Execute pipeline ───────────────────────────────────────────
         result_record, best_metrics = _run_pipeline(ds, req, selected)
@@ -283,7 +278,7 @@ def run_training_job(req: TrainingJobRequest) -> TrainingJobRecord:
                 )
 
         # ── 7. Mark success ───────────────────────────────────────────────
-        return update_job(
+        return _job_repo.update_job(
             job.job_id,
             status=JOB_SUCCESS,
             finished_at=_now_kst(),
@@ -299,7 +294,7 @@ def run_training_job(req: TrainingJobRequest) -> TrainingJobRecord:
 
     except Exception as exc:
         logger.exception("Training job %s failed: %s", job.job_id, exc)
-        return update_job(
+        return _job_repo.update_job(
             job.job_id,
             status=JOB_FAILED,
             finished_at=_now_kst(),
@@ -309,12 +304,12 @@ def run_training_job(req: TrainingJobRequest) -> TrainingJobRecord:
 
 def list_training_jobs() -> list[TrainingJobRecord]:
     """Return all training jobs, newest first."""
-    return list_jobs(newest_first=True)
+    return get_training_job_repository().list_all(newest_first=True)
 
 
 def get_training_job(job_id: str) -> TrainingJobRecord | None:
     """Return a single training job by ID, or None if not found."""
-    return get_job(job_id)
+    return get_training_job_repository().get_by_id(job_id)
 
 
 __all__ = [

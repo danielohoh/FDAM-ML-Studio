@@ -1,7 +1,8 @@
 """Repository Layer — storage-backend-agnostic persistence interfaces.
 
-Phase 4-B adds the Dataset Repository.  Training Job, Model, and Prediction
-Log repositories will be added in Phases 4-C through 4-E.
+Phase 4-B adds the Dataset Repository.
+Phase 4-C adds the Training Job Repository.
+Model and Prediction Log repositories will be added in Phases 4-D and 4-E.
 
 Backend selection is controlled by the ``STORAGE_BACKEND`` environment variable
 (see :class:`~src.config.settings.Settings`):
@@ -11,12 +12,10 @@ Backend selection is controlled by the ``STORAGE_BACKEND`` environment variable
 
 Quick-start::
 
-    from src.repositories import get_dataset_repository
+    from src.repositories import get_dataset_repository, get_training_job_repository
 
-    repo = get_dataset_repository()          # honouring STORAGE_BACKEND
-    record = repo.register(path, name, profile)
-    record = repo.get_by_id("ds_20260604_0001")
-    records = repo.list_all()
+    ds_repo  = get_dataset_repository()          # honouring STORAGE_BACKEND
+    job_repo = get_training_job_repository()
 
 Switching backends without code change::
 
@@ -30,6 +29,7 @@ Switching backends without code change::
 from __future__ import annotations
 
 from src.repositories.dataset_repo import DatasetRepository
+from src.repositories.training_job_repo import TrainingJobRepository
 
 
 def get_dataset_repository(sync_url: str | None = None) -> DatasetRepository:
@@ -42,8 +42,7 @@ def get_dataset_repository(sync_url: str | None = None) -> DatasetRepository:
 
     Args:
         sync_url: Override ``Settings.SYNC_DATABASE_URL`` for the PostgreSQL
-                  backend.  Useful in tests (e.g. pass ``"sqlite:///:memory:"``
-                  to get a throwaway in-memory DB without touching Settings).
+                  backend.  Useful in tests (e.g. pass ``"sqlite:///:memory:"``).
 
     Returns:
         A concrete ``DatasetRepository`` instance.
@@ -71,7 +70,47 @@ def get_dataset_repository(sync_url: str | None = None) -> DatasetRepository:
     )
 
 
+def get_training_job_repository(sync_url: str | None = None) -> TrainingJobRepository:
+    """Return the configured :class:`TrainingJobRepository` implementation.
+
+    The backend is selected from ``Settings.STORAGE_BACKEND``:
+
+    - ``"json"``     → :class:`~src.repositories.json.training_job_json_repo.TrainingJobJsonRepository`
+    - ``"postgres"`` → :class:`~src.repositories.postgres.training_job_pg_repo.TrainingJobPgRepository`
+
+    Args:
+        sync_url: Override ``Settings.SYNC_DATABASE_URL`` for the PostgreSQL
+                  backend.  Useful in tests (e.g. pass ``"sqlite:///:memory:"``).
+
+    Returns:
+        A concrete ``TrainingJobRepository`` instance.
+
+    Raises:
+        ValueError: Unknown ``STORAGE_BACKEND`` value.
+    """
+    from src.config.settings import get_settings
+
+    backend = get_settings().STORAGE_BACKEND.lower().strip()
+
+    if backend == "json":
+        from src.repositories.json.training_job_json_repo import TrainingJobJsonRepository
+
+        return TrainingJobJsonRepository()
+
+    if backend == "postgres":
+        from src.repositories.postgres.training_job_pg_repo import TrainingJobPgRepository
+
+        return TrainingJobPgRepository(sync_url=sync_url)
+
+    raise ValueError(
+        f"Unknown STORAGE_BACKEND value: {backend!r}. "
+        "Expected 'json' or 'postgres'."
+    )
+
+
 __all__ = [
     "DatasetRepository",
+    "TrainingJobRepository",
     "get_dataset_repository",
+    "get_training_job_repository",
 ]
