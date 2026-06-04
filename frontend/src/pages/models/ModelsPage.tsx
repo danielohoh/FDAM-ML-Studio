@@ -3,7 +3,7 @@ import { ModelCard } from '@/features/models/ui/ModelCard'
 import { ModelVersionsModal } from '@/features/models/ui/ModelVersionsModal'
 import { ModelDetailModal } from '@/features/models/ui/ModelDetailModal'
 import { useModels } from '@/features/models/hooks/useModels'
-import { EmptyState, ErrorState, PageSpinner } from '@/shared/ui/States'
+import { EmptyState, ErrorState, PageSpinner, RenderErrorBoundary } from '@/shared/ui/States'
 import styles from './ModelsPage.module.css'
 
 export default function ModelsPage() {
@@ -101,22 +101,26 @@ export default function ModelsPage() {
 
       {/* ModelVersionsModal — shown when model selected, hidden when detail opens */}
       {selectedModel && !selectedDetail && (
-        <ModelVersionsModal
-          modelName={selectedModel}
-          onSelectVersion={(version) =>
-            setSelectedDetail({ modelName: selectedModel, version })
-          }
-          onClose={() => setSelectedModel(null)}
-        />
+        <RenderErrorBoundary onError={() => setSelectedModel(null)}>
+          <ModelVersionsModal
+            modelName={selectedModel}
+            onSelectVersion={(version) =>
+              setSelectedDetail({ modelName: selectedModel, version })
+            }
+            onClose={() => setSelectedModel(null)}
+          />
+        </RenderErrorBoundary>
       )}
 
       {/* ModelDetailModal — z-index 1100, stacks above versions modal */}
       {selectedDetail && (
-        <ModelDetailModal
-          modelName={selectedDetail.modelName}
-          version={selectedDetail.version}
-          onClose={() => setSelectedDetail(null)}
-        />
+        <RenderErrorBoundary onError={() => setSelectedDetail(null)}>
+          <ModelDetailModal
+            modelName={selectedDetail.modelName}
+            version={selectedDetail.version}
+            onClose={() => setSelectedDetail(null)}
+          />
+        </RenderErrorBoundary>
       )}
     </div>
   )

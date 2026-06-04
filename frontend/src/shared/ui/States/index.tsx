@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Component, type ErrorInfo, type ReactNode } from 'react'
 import styles from './States.module.css'
 
 // ── Spinner ──────────────────────────────────────────────────────────────────
@@ -63,4 +63,61 @@ export function EmptyState({ title, description, action }: EmptyStateProps) {
       {action && <div>{action}</div>}
     </div>
   )
+}
+
+// ── Error Boundary ──────────────────────────────────────────────────────────
+interface ErrorBoundaryProps {
+  children: ReactNode
+  /** What to show when children throw. Defaults to a generic ErrorState. */
+  fallback?: ReactNode
+  /** Called when the boundary catches an error — useful for "close modal". */
+  onError?: () => void
+}
+
+interface ErrorBoundaryState {
+  error: Error | null
+}
+
+/**
+ * Class-based ErrorBoundary — catches runtime render errors in ``children``
+ * so they don't kill the entire React tree.
+ *
+ * Usage:
+ *   <RenderErrorBoundary fallback={<ErrorState message="..." />}>
+ *     <SomeFragileModal />
+ *   </RenderErrorBoundary>
+ */
+export class RenderErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  state: ErrorBoundaryState = { error: null }
+
+  static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    return { error }
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo): void {
+    console.error('[RenderErrorBoundary]', error, info.componentStack)
+    this.props.onError?.()
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        this.props.fallback ?? (
+          <div className={styles.container}>
+            <span className={styles.icon}>⚠️</span>
+            <p className={styles.message}>
+              화면 렌더링 중 오류가 발생했습니다.
+            </p>
+            <button
+              className={styles.retryButton}
+              onClick={() => this.setState({ error: null })}
+            >
+              다시 시도
+            </button>
+          </div>
+        )
+      )
+    }
+    return this.props.children
+  }
 }

@@ -21,15 +21,19 @@ interface ModelDetailModalProps {
   onClose: () => void
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString('ko-KR')
+function formatDate(iso: string | null | undefined): string {
+  if (!iso) return '-'
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString('ko-KR')
 }
 
-function formatMetricValue(key: string, value: number): string {
-  if (key === 'anomaly_ratio') return `${(value * 100).toFixed(2)}%`
+function formatMetricValue(key: string, value: unknown): string {
+  const n = Number(value)
+  if (value == null || Number.isNaN(n)) return '-'
+  if (key === 'anomaly_ratio') return `${(n * 100).toFixed(2)}%`
   if (['rmse', 'mae', 'mse'].includes(key))
-    return value.toLocaleString('ko-KR', { maximumFractionDigits: 4 })
-  return value.toFixed(4)
+    return n.toLocaleString('ko-KR', { maximumFractionDigits: 4 })
+  return n.toFixed(4)
 }
 
 /** Coerce any unknown value to a safe FeatureSchema with empty-array fallbacks. */
