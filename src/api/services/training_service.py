@@ -28,7 +28,7 @@ from src.api.schemas.training import TrainingJobRequest
 from src.config.constants import JOB_FAILED, JOB_RUNNING, JOB_SUCCESS
 from src.datasets.loader import load_csv
 from src.datasets.profiler import profile_dataset
-from src.datasets.registry import DatasetRecord, get_dataset_by_id
+from src.datasets.registry import DatasetRecord
 from src.evaluation.evaluator import ModelMetrics, evaluate_model, select_best_model
 from src.jobs.job_registry import (
     TrainingJobRecord,
@@ -46,6 +46,7 @@ from src.preprocessing.leakage_checker import check_leakage
 from src.preprocessing.splitter import split_dataset
 from src.registry.model_registry import ModelRecord, promote_to_production
 from src.registry.model_saver import save_model
+from src.repositories import get_dataset_repository
 
 logger = logging.getLogger(__name__)
 
@@ -231,7 +232,7 @@ def run_training_job(req: TrainingJobRequest) -> TrainingJobRecord:
         ModelSelectionValidationError: If ``req.models`` contains unknown keys.
     """
     # ── 1. Dataset lookup ─────────────────────────────────────────────────
-    ds = get_dataset_by_id(req.dataset_id)
+    ds = get_dataset_repository().get_by_id(req.dataset_id)
     if ds is None:
         raise DatasetNotFoundError(req.dataset_id)
 

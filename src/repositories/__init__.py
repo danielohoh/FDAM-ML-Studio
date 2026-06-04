@@ -1,0 +1,77 @@
+"""Repository Layer — storage-backend-agnostic persistence interfaces.
+
+Phase 4-B adds the Dataset Repository.  Training Job, Model, and Prediction
+Log repositories will be added in Phases 4-C through 4-E.
+
+Backend selection is controlled by the ``STORAGE_BACKEND`` environment variable
+(see :class:`~src.config.settings.Settings`):
+
+- ``STORAGE_BACKEND=json``     (default) → JSON/JSONL files under ``metadata/``
+- ``STORAGE_BACKEND=postgres`` → PostgreSQL via synchronous SQLAlchemy
+
+Quick-start::
+
+    from src.repositories import get_dataset_repository
+
+    repo = get_dataset_repository()          # honouring STORAGE_BACKEND
+    record = repo.register(path, name, profile)
+    record = repo.get_by_id("ds_20260604_0001")
+    records = repo.list_all()
+
+Switching backends without code change::
+
+    # JSON (default — backward-compatible)
+    STORAGE_BACKEND=json
+
+    # PostgreSQL
+    STORAGE_BACKEND=postgres
+    SYNC_DATABASE_URL=postgresql+psycopg2://fdam:password@localhost:5432/fdam_ml
+"""
+from __future__ import annotations
+
+from src.repositories.dataset_repo import DatasetRepository
+
+
+def get_dataset_repository(sync_url: str | None = None) -> DatasetRepository:
+    """Return the configured :class:`DatasetRepository` implementation.
+
+    The backend is selected from ``Settings.STORAGE_BACKEND``:
+
+    - ``"json"``     → :class:`~src.repositories.json.dataset_json_repo.DatasetJsonRepository`
+    - ``"postgres"`` → :class:`~src.repositories.postgres.dataset_pg_repo.DatasetPgRepository`
+
+    Args:
+        sync_url: Override ``Settings.SYNC_DATABASE_URL`` for the PostgreSQL
+                  backend.  Useful in tests (e.g. pass ``"sqlite:///:memory:"``
+                  to get a throwaway in-memory DB without touching Settings).
+
+    Returns:
+        A concrete ``DatasetRepository`` instance.
+
+    Raises:
+        ValueError: Unknown ``STORAGE_BACKEND`` value.
+    """
+    from src.config.settings import get_settings
+
+    backend = get_settings().STORAGE_BACKEND.lower().strip()
+
+    if backend == "json":
+        from src.repositories.json.dataset_json_repo import DatasetJsonRepository
+
+        return DatasetJsonRepository()
+
+    if backend == "postgres":
+        from src.repositories.postgres.dataset_pg_repo import DatasetPgRepository
+
+        return DatasetPgRepository(sync_url=sync_url)
+
+    raise ValueError(
+        f"Unknown STORAGE_BACKEND value: {backend!r}. "
+        "Expected 'json' or 'postgres'."
+    )
+
+
+__all__ = [
+    "DatasetRepository",
+    "get_dataset_repository",
+]

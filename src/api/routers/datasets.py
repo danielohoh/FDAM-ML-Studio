@@ -45,12 +45,8 @@ from src.datasets.loader import (
     load_csv,
 )
 from src.datasets.profiler import profile_dataset
-from src.datasets.registry import (
-    get_dataset_by_id,
-    list_datasets,
-    register_dataset,
-)
 from src.datasets.validator import validate_dataset
+from src.repositories import get_dataset_repository
 
 logger = logging.getLogger(__name__)
 
@@ -215,8 +211,8 @@ async def upload_dataset(
             detail=detail,
         )
 
-    # ── 6. Register (SHA-256 dedup inside register_dataset) ─────────────
-    record = register_dataset(saved_path, dataset_name, profile)
+    # ── 6. Register (SHA-256 dedup inside repository) ────────────────────
+    record = get_dataset_repository().register(saved_path, dataset_name, profile)
 
     # Dedup hit: register_dataset returned an existing record whose
     # source_path differs from the file we just wrote → delete duplicate.
@@ -244,7 +240,7 @@ async def upload_dataset(
 )
 async def list_all_datasets() -> ApiResponse[list[DatasetListItemResponse]]:
     """Return a compact listing of every dataset in the registry."""
-    items = [_record_to_list_item(r) for r in list_datasets()]
+    items = [_record_to_list_item(r) for r in get_dataset_repository().list_all()]
     return ApiResponse[list[DatasetListItemResponse]](
         success=True,
         message="OK",
@@ -262,7 +258,7 @@ async def list_all_datasets() -> ApiResponse[list[DatasetListItemResponse]]:
 )
 async def get_dataset(dataset_id: str) -> ApiResponse[DatasetDetailResponse]:
     """Return the full ``DatasetDetailResponse`` for a single dataset by ID."""
-    record = get_dataset_by_id(dataset_id)
+    record = get_dataset_repository().get_by_id(dataset_id)
     if record is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -293,7 +289,7 @@ async def preview_dataset(
     ),
 ) -> ApiResponse[DatasetPreviewResponse]:
     """Stream the first ``limit`` rows of the dataset CSV as JSON."""
-    record = get_dataset_by_id(dataset_id)
+    record = get_dataset_repository().get_by_id(dataset_id)
     if record is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,

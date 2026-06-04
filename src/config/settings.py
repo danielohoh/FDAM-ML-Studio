@@ -105,10 +105,26 @@ class Settings(BaseSettings):
             "For PostgreSQL: postgresql+asyncpg://user:pass@host:5432/dbname"
         ),
     )
+    SYNC_DATABASE_URL: str = Field(
+        default="sqlite:///./fdam_ml_dev.db",
+        description=(
+            "SQLAlchemy synchronous database URL used by the Repository layer. "
+            "Must match DATABASE_URL but with a sync driver: "
+            "'sqlite:///' for SQLite, 'postgresql+psycopg2://' for PostgreSQL. "
+            "Default is a local SQLite file for development/testing."
+        ),
+    )
     TEST_DATABASE_URL: str = Field(
         default="sqlite+aiosqlite:///:memory:",
         description=(
             "SQLAlchemy async database URL used by the test suite. "
+            "Defaults to in-memory SQLite so no external DB is needed."
+        ),
+    )
+    TEST_SYNC_DATABASE_URL: str = Field(
+        default="sqlite:///:memory:",
+        description=(
+            "SQLAlchemy synchronous database URL used by the Repository test suite. "
             "Defaults to in-memory SQLite so no external DB is needed."
         ),
     )
