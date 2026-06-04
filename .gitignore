@@ -40,12 +40,21 @@ htmlcov/
 !/data/raw/.gitkeep
 /data/processed/*
 !/data/processed/.gitkeep
+/data/uploads/
 /models/*
 !/models/.gitkeep
 /outputs/reports/*
 !/outputs/reports/.gitkeep
 /outputs/predictions/*
 !/outputs/predictions/.gitkeep
+
+# Runtime metadata (generated at runtime — do NOT commit)
+# These files grow with every API call and contain environment-specific state.
+# Tracked versions exist in the repo as empty arrays/objects from initial scaffolding.
+metadata/datasets.json
+metadata/model_registry.json
+metadata/training_jobs.json
+metadata/prediction_logs.jsonl
 
 # SQLite dev/test databases (Phase 4)
 *.db
