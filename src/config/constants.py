@@ -7,6 +7,9 @@ All constants are derived from docs/spec.md (sections 4, 5, 13, 17, 19, 20, 26).
 """
 from __future__ import annotations
 
+# ─── Application version (mirror of pyproject.toml [project].version) ───
+APP_VERSION = "0.1.0"
+
 # ─── Task Types ─────────────────────────────────────────────────────────
 TASK_CLASSIFICATION = "classification"
 TASK_REGRESSION = "regression"
@@ -107,6 +110,7 @@ SAMPLE_PREDICTIONS_COUNT = 100
 __all__ = [
     "ALLOWED_EXTENSIONS",
     "ANOMALY_MODELS",
+    "APP_VERSION",
     "CATEGORICAL_FILL_VALUE",
     # Task-to-models maps
     "CLASSIFICATION_MODELS",

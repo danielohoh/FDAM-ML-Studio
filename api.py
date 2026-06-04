@@ -1,16 +1,29 @@
-"""FDAM ML Studio - FastAPI server entrypoint.
+"""FDAM ML Studio — FastAPI server entrypoint.
 
-This file is a Phase 1-A placeholder. The full API surface lands in MVP-2.
+This is the convenience launcher for local development. Production should
+invoke uvicorn directly:
 
-Planned usage (not yet functional):
-    uvicorn src.api.app:app --host 0.0.0.0 --port 8000 --reload
+    uvicorn src.api.main:app --host 0.0.0.0 --port 8000
+
+For development with hot-reload, run either:
+
+    uvicorn src.api.main:app --reload
+    # or
+    python api.py
 """
 from __future__ import annotations
 
-# TODO(MVP-2): expose src.api.app:app and add a __main__ launcher.
+from src.api.main import app  # re-export so ``uvicorn api:app`` also works
+
+__all__ = ["app"]
+
 
 if __name__ == "__main__":
-    raise SystemExit(
-        "api.py is a placeholder for MVP-2. "
-        "Run `uvicorn src.api.app:app --reload` once MVP-2 lands."
+    import uvicorn
+
+    uvicorn.run(
+        "src.api.main:app",
+        host="0.0.0.0",
+        port=8000,
+        reload=True,
     )

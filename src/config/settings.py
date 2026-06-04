@@ -63,6 +63,12 @@ class Settings(BaseSettings):
         repr=False,  # never include in repr() / logs
     )
 
+    # ── CORS ──────────────────────────────────────────────────────────
+    CORS_ORIGINS: str = Field(
+        default="http://localhost:5173,http://localhost:3000",
+        description="Comma-separated allowed CORS origins for the FastAPI app.",
+    )
+
     # ── ML defaults ───────────────────────────────────────────────────
     DEFAULT_RANDOM_STATE: int = Field(
         default=42,
