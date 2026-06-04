@@ -32,13 +32,18 @@ function formatMetricValue(key: string, value: number): string {
   return value.toFixed(4)
 }
 
-function isFeatureSchema(obj: unknown): obj is FeatureSchema {
-  return (
-    typeof obj === 'object' &&
-    obj !== null &&
-    'numeric_features' in obj &&
-    Array.isArray((obj as FeatureSchema).numeric_features)
-  )
+/** Coerce any unknown value to a safe FeatureSchema with empty-array fallbacks. */
+function toSafeSchema(obj: unknown): FeatureSchema | null {
+  if (typeof obj !== 'object' || obj === null) return null
+  const s = obj as Record<string, unknown>
+  if (!Array.isArray(s.numeric_features)) return null
+  return {
+    numeric_features:    Array.isArray(s.numeric_features)    ? (s.numeric_features    as string[]) : [],
+    categorical_features:Array.isArray(s.categorical_features)? (s.categorical_features as string[]) : [],
+    excluded_features:   Array.isArray(s.excluded_features)   ? (s.excluded_features   as string[]) : [],
+    leakage_warnings:    Array.isArray(s.leakage_warnings)    ? (s.leakage_warnings    as string[]) : [],
+    total_feature_count: typeof s.total_feature_count === 'number' ? s.total_feature_count : 0,
+  }
 }
 
 export function ModelDetailModal({
@@ -103,11 +108,11 @@ export function ModelDetailModal({
   const showPromote = status !== 'production'
   const showArchive = status !== 'archived'
 
+  const safeMetrics: Record<string, number> = model?.metrics ?? {}
   const displayMetrics = model
-    ? TASK_DISPLAY_METRICS[model.task] ?? Object.keys(model.metrics)
+    ? (TASK_DISPLAY_METRICS[model.task] ?? Object.keys(safeMetrics))
     : []
-  const featureSchema = model?.feature_schema
-  const typedSchema = isFeatureSchema(featureSchema) ? featureSchema : null
+  const typedSchema = toSafeSchema(model?.feature_schema)
 
   return (
     <div className={styles.overlay} onClick={onClose}>
@@ -182,7 +187,9 @@ export function ModelDetailModal({
                 <div className={styles.infoItem}>
                   <span className={styles.infoLabel}>모델 경로</span>
                   <span className={styles.infoValueMono}>
-                    {model.model_dir.split('/').slice(-3).join('/')}
+                    {model.model_dir
+                      ? model.model_dir.split('/').slice(-3).join('/')
+                      : '—'}
                   </span>
                 </div>
               </div>
@@ -191,7 +198,7 @@ export function ModelDetailModal({
               <p className={styles.sectionTitle}>성능 지표</p>
               <div className={styles.metricsGrid}>
                 {displayMetrics
-                  .filter((k) => k in model.metrics)
+                  .filter((k) => k in safeMetrics)
                   .map((key) => (
                     <div
                       key={key}
@@ -206,20 +213,20 @@ export function ModelDetailModal({
                         )}
                       </span>
                       <span className={styles.metricVal}>
-                        {formatMetricValue(key, model.metrics[key])}
+                        {formatMetricValue(key, safeMetrics[key])}
                       </span>
                     </div>
                   ))}
               </div>
 
               {/* Extra metrics not in display list */}
-              {Object.keys(model.metrics).filter(
+              {Object.keys(safeMetrics).filter(
                 (k) => !displayMetrics.includes(k),
               ).length > 0 && (
                 <details className={styles.extraMetrics}>
                   <summary className={styles.extraSummary}>기타 지표 더 보기</summary>
                   <div className={styles.metricsGrid}>
-                    {Object.entries(model.metrics)
+                    {Object.entries(safeMetrics)
                       .filter(([k]) => !displayMetrics.includes(k))
                       .map(([key, val]) => (
                         <div key={key} className={styles.metricCard}>
