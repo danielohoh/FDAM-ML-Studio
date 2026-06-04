@@ -1,3 +1,96 @@
-# FDAM ML Studio - local container orchestration.
-# TODO(MVP-5): implement per docs/spec.md section 29.
-services: {}
+# ─────────────────────────────────────────────────────────────────────────────
+# FDAM ML Studio — Docker Compose (Phase 5-A MVP)
+#
+# Services:
+#   fdam-ml-api       FastAPI backend  → http://localhost:8000
+#   fdam-ml-frontend  React/nginx      → http://localhost:5173
+#
+# Quick start:
+#   docker compose up -d          # start in background
+#   docker compose logs -f        # follow logs
+#   docker compose down           # stop
+#
+# Build with custom API URL (for remote deployment):
+#   VITE_API_BASE_URL=https://api.example.com docker compose up --build -d
+# ─────────────────────────────────────────────────────────────────────────────
+services:
+
+  # ── FastAPI Backend ──────────────────────────────────────────────────────────
+  fdam-ml-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fdam-ml-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persistent data — survives container restarts and rebuilds.
+      # Bind-mount the host directories so you can inspect/backup them directly.
+      - ./data:/app/data
+      - ./metadata:/app/metadata
+      - ./models:/app/models
+      - ./outputs:/app/outputs
+      - ./logs:/app/logs
+    environment:
+      # ── Application ──────────────────────────────────────────────────────────
+      APP_ENV: ${APP_ENV:-docker}
+      APP_NAME: FDAM ML Studio
+      # ── Storage paths (absolute inside container) ─────────────────────────
+      DATA_DIR: /app/data
+      MODEL_DIR: /app/models
+      METADATA_DIR: /app/metadata
+      OUTPUT_DIR: /app/outputs
+      # ── API Auth ─────────────────────────────────────────────────────────────
+      ENABLE_API_AUTH: ${ENABLE_API_AUTH:-false}
+      FDAM_ML_API_KEY: ${FDAM_ML_API_KEY:-dev-secret-key}
+      # ── CORS — allow browser at localhost:5173 (frontend) ────────────────────
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      # ── ML defaults ───────────────────────────────────────────────────────────
+      DEFAULT_RANDOM_STATE: ${DEFAULT_RANDOM_STATE:-42}
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-100}
+      DEFAULT_ENCODING: ${DEFAULT_ENCODING:-utf-8}
+      FALLBACK_ENCODING: ${FALLBACK_ENCODING:-cp949}
+    healthcheck:
+      # /health is unauthenticated — safe to call without API key
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s   # grace period: uvicorn + ML library loading takes ~10–20s
+    networks:
+      - fdam-net
+
+  # ── React/Vite Frontend (nginx) ──────────────────────────────────────────────
+  fdam-ml-frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        # VITE_API_BASE_URL is baked into the JS bundle at build time.
+        # This is the URL the BROWSER uses to reach the backend.
+        # For local Docker Compose: keep as http://localhost:8000 (host port).
+        # For remote deployment: set VITE_API_BASE_URL in .env before building.
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
+    container_name: fdam-ml-frontend
+    restart: unless-stopped
+    ports:
+      # nginx listens on 80 inside the container, exposed as 5173 on the host.
+      # Browser accesses: http://localhost:5173
+      - "5173:80"
+    depends_on:
+      fdam-ml-api:
+        condition: service_healthy   # wait until backend passes healthcheck
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - fdam-net
+
+# ── Network ───────────────────────────────────────────────────────────────────
+networks:
+  fdam-net:
+    driver: bridge

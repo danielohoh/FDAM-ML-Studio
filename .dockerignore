@@ -1,0 +1,47 @@
+# ── Version control ───────────────────────────────────────────────────────────
+.git/
+.gitignore
+
+# ── Python artifacts ──────────────────────────────────────────────────────────
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# ── ML training artifacts (mounted as volumes at runtime) ─────────────────────
+# data/samples/ is intentionally kept — needed for tests inside the container
+data/raw/
+data/processed/
+metadata/
+models/
+outputs/
+logs/
+catboost_info/
+
+# ── Frontend (separate Docker image) ─────────────────────────────────────────
+frontend/
+
+# ── Editor / OS ───────────────────────────────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# ── Secrets — never bake .env into images ────────────────────────────────────
+.env
+.env.local
+.env.*.local
+
+# ── Docs / tooling not needed in the image ────────────────────────────────────
+docs/
+templates/
+Makefile
