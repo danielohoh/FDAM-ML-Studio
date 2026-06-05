@@ -6,7 +6,7 @@ FDAM ML Studio is a general-purpose ML model builder for FDAM developers and dat
 
 ## Status
 
-**Phase 4-G complete** — Full PostgreSQL integration verified end-to-end. All 4 metadata stores (Dataset, Training Job, Model Version, Prediction Log) support both `STORAGE_BACKEND=json` (default) and `postgres`. Migration scripts are in `scripts/`. Phase 5-A (Docker Compose), Phase 3-F (Settings + Dashboard), Phase 3-A–3-E (full React UI), Phase 2 (API), and Phase 1 (CLI) are all complete. See `docs/spec.md` for the full roadmap.
+**Phase 5-B complete** — Docker Compose hardening complete: nginx reverse proxy, PostgreSQL compose profile, improved Makefile. Phase 4-G (full PostgreSQL backend), Phase 3-F (Settings + Dashboard), Phase 3-A–3-E (full React UI), Phase 2 (API), and Phase 1 (CLI) are all complete. Phase 6 (Workspace / Company / Brand / Feature Template) is planned. See `docs/spec.md` for the full roadmap.
 
 ## Prerequisites
 
@@ -1260,8 +1260,15 @@ fdam-ml-studio/
 | **Phase 4** | DB ingestion (PostgreSQL via SQLAlchemy metadata) |
 | **Phase 4-A** ✅ | DB infra: SQLAlchemy ORM models, Alembic migrations, async session (JSON default) |
 | **Phase 5-A** ✅ | Docker Compose MVP: backend + frontend + healthchecks + Makefile |
-| **Phase 5-B** | Docker Compose 고도화: nginx reverse proxy, 멀티 환경, production hardening |
-| **Phase 6** | FDAM Spring 서비스 연동 + AI dashboard |
-| **Phase 6** | FDAM service integration + AI dashboard |
+| **Phase 5-B** ✅ | Docker Compose 고도화: nginx reverse proxy, PostgreSQL compose profile, production hardening |
+| **Phase 6-A** ✅ | Workspace / Company / Brand / Feature Template 설계 문서 보완 (코드 변경 없음) |
+| **Phase 6-B** 📋 | DB 테이블 확장: 신규 8테이블 + 기존 4테이블 nullable 컬럼 추가 (Alembic 마이그레이션) |
+| **Phase 6-C** 📋 | Workspace / Company / Brand API (CRUD) |
+| **Phase 6-D** 📋 | Feature Template API (CRUD + 항목/컬럼 매핑 관리) |
+| **Phase 6-E** 📋 | React Workspace / Company / Brand UI |
+| **Phase 6-F** 📋 | React Feature Template UI |
+| **Phase 6-G** 📋 | Dataset / Training / Model / Prediction에 Workspace 적용 (기존 API 호환 유지) |
+| **Phase 6-H** 📋 | 사입 예측 템플릿 PoC (브랜드별 필수 품목 기반) |
+| **Phase 6-I** 📋 | FDAM Spring 서비스 연동 + AI dashboard |
 
 Refer to `docs/spec.md` for the authoritative specification.
