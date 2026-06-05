@@ -1,7 +1,7 @@
 # FDAM ML Studio — 사내 시연 가이드
 
 > **대상**: FDAM 개발팀 / 데이터 엔지니어링팀 내부 시연  
-> **기준 버전**: MVP Phase 5-A (2026-06-04)
+> **기준 버전**: Phase 5-B (2026-06-05)
 
 ---
 
@@ -333,10 +333,9 @@ curl -X POST http://localhost:8000/predict/sales_drop_predictor/batch \
 
 ## 7. 현재 한계
 
-### 7-1. JSON 파일 기반 메타데이터
+### 7-1. JSON 파일 기반 메타데이터 (JSON 모드 사용 시)
 
-현재 모든 메타데이터(데이터셋 목록, 학습 Job 이력, 모델 레지스트리, 예측 로그)는
-로컬 JSON / JSONL 파일로 저장됩니다.
+`make up` (JSON 기본 모드)에서는 메타데이터가 JSON/JSONL 파일로 저장됩니다.
 
 ```
 metadata/
@@ -349,6 +348,9 @@ metadata/
 - **동시성 없음**: 복수의 학습 Job을 동시에 실행하면 파일 쓰기 충돌 가능
 - **확장성 없음**: 수천 건 이상의 기록이 쌓이면 파일 I/O 느려짐
 - **트랜잭션 없음**: 학습 중 서버 재시작 시 불완전한 기록이 남을 수 있음
+
+> ✅ **Phase 5-B에서 개선됨**: `make up-prod` (PostgreSQL 모드)를 사용하면
+> 동시성, 트랜잭션, 인덱싱이 PostgreSQL DB 레벨에서 모두 보장됩니다.
 
 ### 7-2. 실제 FDAM DB 미연동
 
@@ -370,24 +372,19 @@ metadata/
 
 ## 8. 다음 고도화 계획
 
-### 8-1. PostgreSQL 마이그레이션
+### 8-1. PostgreSQL 마이그레이션 ✅ 완료 (Phase 4)
 
-- JSON 파일 기반 메타데이터 → PostgreSQL 테이블로 전환
+- JSON 파일 기반 → PostgreSQL 테이블 전환 완료
 - SQLAlchemy + Alembic으로 스키마 관리
-- 동시성, 트랜잭션, 인덱싱 확보
-- 데이터셋 / Job / 모델 / 예측 로그 조회 속도 대폭 개선
+- Dataset / Training Job / Model Version / Prediction Log 모두 DB 지원
+- `make up-prod && make migrate`로 즉시 사용 가능
 
-```
-Target schema:
-  datasets, training_jobs, model_versions, prediction_logs
-```
+### 8-2. Docker 운영 고도화 ✅ 완료 (Phase 5-B)
 
-### 8-2. Docker 운영 고도화
-
-- nginx reverse proxy 추가 (포트 통일, SSL termination)
-- 멀티 환경 분리: `docker-compose.prod.yml` / `docker-compose.dev.yml`
-- Secrets 관리 (API Key를 Docker Secret으로 주입)
-- 모델 아티팩트 볼륨 → S3 또는 NAS 연동 검토
+- nginx reverse proxy 추가 (단일 포트 80)
+- docker-compose.prod.yml: PostgreSQL + nginx 운영 모드
+- Makefile 개선: `make up-prod`, `make migrate`, `make import-json`
+- `docs/docker_deployment.md` 배포 가이드 작성
 
 ### 8-3. FDAM Spring API 연동
 
@@ -442,4 +439,63 @@ python -m src.cli.main list-models
 
 ---
 
-*최종 수정: 2026-06-04 · FDAM ML Studio MVP Phase 5-A*
+---
+
+## 9. PostgreSQL 모드 시연 방법 (Phase 5-B 이후)
+
+Phase 5-B에서 PostgreSQL 백엔드 + nginx 단일 포트 구성이 추가되었습니다.
+
+### 9-1. 시작 방법
+
+```bash
+# PostgreSQL + nginx 모드 시작 (이미지 재빌드 포함)
+make up-prod
+
+# DB 마이그레이션 (최초 1회)
+make migrate
+
+# 접속 확인
+curl http://localhost/health
+```
+
+### 9-2. 접속 URL (PostgreSQL 모드)
+
+| 서비스 | URL |
+|--------|-----|
+| **Frontend** | http://localhost |
+| **API (nginx proxy)** | http://localhost/api/ |
+| **Swagger UI** | http://localhost/docs |
+| **Health** | http://localhost/health |
+
+> Frontend Settings에서 API Base URL을 `http://localhost/api`로 설정하세요.
+
+### 9-3. 차이점
+
+| 항목 | JSON 모드 (`make up`) | PostgreSQL 모드 (`make up-prod`) |
+|------|----------------------|----------------------------------|
+| 스토리지 | JSON/JSONL 파일 | PostgreSQL DB |
+| 진입점 | 포트 8000 (API), 5173 (UI) | 포트 80 (nginx 단일) |
+| API URL | `http://localhost:8000` | `http://localhost/api` |
+| 운영 적합성 | 개발용 | 사내 서버 배포 후보 |
+
+### 9-4. 한계 개선 (Phase 4-G 이후 해소됨)
+
+**7-1. JSON 파일 기반 메타데이터** → `make up-prod`로 PostgreSQL 사용 시 해소  
+동시성 / 트랜잭션 / 인덱싱이 모두 DB 레벨에서 보장됩니다.
+
+---
+
+## 10. 유용한 make 명령어 (Phase 5-B 추가)
+
+```bash
+make up-prod       # PostgreSQL + nginx 모드로 시작
+make migrate       # DB 마이그레이션 실행 (최초 1회)
+make import-json   # 기존 JSON 데이터를 PostgreSQL로 이전
+make clean-runtime # outputs/, logs/ 정리 (소스 유지)
+make build-prod    # 운영 모드 이미지 재빌드
+make help          # 전체 명령어 목록
+```
+
+---
+
+*최종 수정: 2026-06-05 · FDAM ML Studio Phase 5-B*

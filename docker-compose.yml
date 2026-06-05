@@ -1,36 +1,71 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# FDAM ML Studio — Docker Compose (Phase 5-A MVP)
+# FDAM ML Studio — Docker Compose (Phase 5-B)
 #
-# Services:
-#   fdam-ml-api       FastAPI backend  → http://localhost:8000
-#   fdam-ml-frontend  React/nginx      → http://localhost:5173
+# Base configuration — JSON backend (STORAGE_BACKEND=json), direct port access.
+# For production/staging with PostgreSQL + nginx, use:
 #
-# Quick start:
-#   docker compose up -d          # start in background
-#   docker compose logs -f        # follow logs
-#   docker compose down           # stop
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#   make up-prod   # equivalent shortcut
 #
-# Build with custom API URL (for remote deployment):
-#   VITE_API_BASE_URL=https://api.example.com docker compose up --build -d
+# Services (base):
+#   fdam-postgres     PostgreSQL 16    → localhost:5433  (always available)
+#   fdam-ml-api       FastAPI backend  → localhost:8000
+#   fdam-ml-frontend  React/nginx      → localhost:5173
+#
+# Services added by docker-compose.prod.yml:
+#   fdam-nginx        Reverse proxy    → localhost:80
+#
+# Quick start (JSON mode):
+#   make up                   # start all services
+#   make logs                 # follow logs
+#   make down                 # stop
+#
+# Quick start (PostgreSQL mode):
+#   make up-prod              # start with postgres + nginx
+#   make migrate              # run alembic upgrade head (first time)
 # ─────────────────────────────────────────────────────────────────────────────
+
+x-api-environment: &api-env
+  APP_ENV:               ${APP_ENV:-docker}
+  APP_NAME:              FDAM ML Studio
+  # ── Storage paths (absolute inside container) ───────────────────────────────
+  DATA_DIR:              /app/data
+  MODEL_DIR:             /app/models
+  METADATA_DIR:          /app/metadata
+  OUTPUT_DIR:            /app/outputs
+  # ── Storage backend ─────────────────────────────────────────────────────────
+  STORAGE_BACKEND:       ${STORAGE_BACKEND:-json}
+  DATABASE_URL:          ${DATABASE_URL:-sqlite+aiosqlite:///./fdam_ml_dev.db}
+  SYNC_DATABASE_URL:     ${SYNC_DATABASE_URL:-sqlite:///./fdam_ml_dev.db}
+  # ── API Auth ─────────────────────────────────────────────────────────────────
+  ENABLE_API_AUTH:       ${ENABLE_API_AUTH:-false}
+  FDAM_ML_API_KEY:       ${FDAM_ML_API_KEY:-dev-secret-key}
+  # ── CORS ─────────────────────────────────────────────────────────────────────
+  CORS_ORIGINS:          ${CORS_ORIGINS:-http://localhost:5173,http://localhost:3000,http://localhost}
+  # ── ML defaults ──────────────────────────────────────────────────────────────
+  DEFAULT_RANDOM_STATE:  ${DEFAULT_RANDOM_STATE:-42}
+  MAX_UPLOAD_SIZE_MB:    ${MAX_UPLOAD_SIZE_MB:-100}
+  DEFAULT_ENCODING:      ${DEFAULT_ENCODING:-utf-8}
+  FALLBACK_ENCODING:     ${FALLBACK_ENCODING:-cp949}
+
 services:
 
-  # ── PostgreSQL (Phase 4 — metadata storage backend) ──────────────────────────
+  # ── PostgreSQL ────────────────────────────────────────────────────────────────
   fdam-postgres:
     image: postgres:16-alpine
     container_name: fdam-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: fdam_ml
-      POSTGRES_USER: fdam
+      POSTGRES_DB:       ${POSTGRES_DB:-fdam_ml}
+      POSTGRES_USER:     ${POSTGRES_USER:-fdam}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fdam_dev_password}
     ports:
-      # Expose on host port 5433 to avoid conflict with other PostgreSQL instances.
-      - "5433:5432"
+      # Host port 5433 avoids conflicts with other local PostgreSQL instances.
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
     volumes:
       - fdam_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U fdam -d fdam_ml"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-fdam} -d ${POSTGRES_DB:-fdam_ml}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -46,41 +81,27 @@ services:
     container_name: fdam-ml-api
     restart: unless-stopped
     ports:
+      # Direct access for local dev / debugging. Hidden by nginx in prod mode.
       - "8000:8000"
     volumes:
-      # Persistent data — survives container restarts and rebuilds.
-      # Bind-mount the host directories so you can inspect/backup them directly.
+      # Persistent data — bind-mounts survive container restarts and rebuilds.
       - ./data:/app/data
       - ./metadata:/app/metadata
       - ./models:/app/models
       - ./outputs:/app/outputs
       - ./logs:/app/logs
-    environment:
-      # ── Application ──────────────────────────────────────────────────────────
-      APP_ENV: ${APP_ENV:-docker}
-      APP_NAME: FDAM ML Studio
-      # ── Storage paths (absolute inside container) ─────────────────────────
-      DATA_DIR: /app/data
-      MODEL_DIR: /app/models
-      METADATA_DIR: /app/metadata
-      OUTPUT_DIR: /app/outputs
-      # ── API Auth ─────────────────────────────────────────────────────────────
-      ENABLE_API_AUTH: ${ENABLE_API_AUTH:-false}
-      FDAM_ML_API_KEY: ${FDAM_ML_API_KEY:-dev-secret-key}
-      # ── CORS — allow browser at localhost:5173 (frontend) ────────────────────
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:3000}
-      # ── ML defaults ───────────────────────────────────────────────────────────
-      DEFAULT_RANDOM_STATE: ${DEFAULT_RANDOM_STATE:-42}
-      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-100}
-      DEFAULT_ENCODING: ${DEFAULT_ENCODING:-utf-8}
-      FALLBACK_ENCODING: ${FALLBACK_ENCODING:-cp949}
+      - ./alembic:/app/alembic          # migration scripts
+      - ./alembic.ini:/app/alembic.ini  # alembic config
+    environment: *api-env
+    depends_on:
+      fdam-postgres:
+        condition: service_healthy
     healthcheck:
-      # /health is unauthenticated — safe to call without API key
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 30s   # grace period: uvicorn + ML library loading takes ~10–20s
+      start_period: 40s   # ML library startup takes ~15–25s
     networks:
       - fdam-net
 
@@ -91,19 +112,17 @@ services:
       dockerfile: Dockerfile
       args:
         # VITE_API_BASE_URL is baked into the JS bundle at build time.
-        # This is the URL the BROWSER uses to reach the backend.
-        # For local Docker Compose: keep as http://localhost:8000 (host port).
-        # For remote deployment: set VITE_API_BASE_URL in .env before building.
+        # Base mode (direct access): browser hits backend at localhost:8000.
+        # Prod mode (nginx proxy):  overridden in docker-compose.prod.yml.
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8000}
     container_name: fdam-ml-frontend
     restart: unless-stopped
     ports:
-      # nginx listens on 80 inside the container, exposed as 5173 on the host.
-      # Browser accesses: http://localhost:5173
+      # Direct access for local dev. Hidden by nginx in prod mode.
       - "5173:80"
     depends_on:
       fdam-ml-api:
-        condition: service_healthy   # wait until backend passes healthcheck
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost/ || exit 1"]
       interval: 30s
@@ -121,5 +140,6 @@ networks:
 # ── Named volumes ─────────────────────────────────────────────────────────────
 volumes:
   fdam_postgres_data:
-    # Named volume: persists across `docker compose down` (but NOT `down -v`).
-    # PostgreSQL data is preserved between container restarts and rebuilds.
+    # Named volume: persists across `docker compose down`.
+    # Data is NOT lost on restart or rebuild.
+    # Only removed with: docker compose down -v  (or: make clean)

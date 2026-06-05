@@ -1,15 +1,22 @@
 # ─────────────────────────────────────────────────────────────────────────────
-# FDAM ML Studio — Backend (FastAPI) Container Image
-# Phase 5-A: JSON-registry-based MVP (no PostgreSQL yet)
+# FDAM ML Studio — Backend (FastAPI) Container Image (Phase 5-B)
+#
+# Build stages (single stage — ML deps are large, no benefit from multi-stage):
+#   1. Install system deps (libgomp1 for LightGBM, libpq-dev for psycopg2, curl)
+#   2. Install Python deps from requirements.txt
+#   3. Copy application source + scripts
+#   4. Create persistent directory stubs (overridden by volume mounts)
 # ─────────────────────────────────────────────────────────────────────────────
 FROM python:3.11-slim
 
 # ── System dependencies ───────────────────────────────────────────────────────
-# libgomp1  : GNU OpenMP runtime required by LightGBM
-# curl      : used by the Docker healthcheck (GET /health)
+# libgomp1   : GNU OpenMP runtime required by LightGBM
+# libpq-dev  : PostgreSQL client library (required by psycopg2-binary)
+# curl       : used by the Docker healthcheck (GET /health)
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         libgomp1 \
+        libpq-dev \
         curl \
     && rm -rf /var/lib/apt/lists/*
 
@@ -22,9 +29,10 @@ RUN pip install --no-cache-dir --upgrade pip \
     && pip install --no-cache-dir -r requirements.txt
 
 # ── Application source ────────────────────────────────────────────────────────
-COPY src/      ./src/
-COPY api.py    ./
-COPY train.py  ./
+COPY src/       ./src/
+COPY scripts/   ./scripts/   
+COPY api.py     ./
+COPY train.py   ./
 COPY predict.py ./
 
 # ── Sample data (used by tests; runtime data is mounted as a volume) ──────────
@@ -50,7 +58,8 @@ ENV APP_ENV=docker \
     OUTPUT_DIR=/app/outputs \
     ENABLE_API_AUTH=false \
     FDAM_ML_API_KEY=dev-secret-key \
-    CORS_ORIGINS=http://localhost:5173,http://localhost:3000
+    CORS_ORIGINS="http://localhost:5173,http://localhost:3000,http://localhost" \
+    STORAGE_BACKEND=json
 
 EXPOSE 8000
 
@@ -58,7 +67,7 @@ EXPOSE 8000
 HEALTHCHECK \
     --interval=30s \
     --timeout=10s \
-    --start-period=30s \
+    --start-period=40s \
     --retries=3 \
     CMD curl -f http://localhost:8000/health || exit 1
 

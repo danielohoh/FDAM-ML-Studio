@@ -1,0 +1,74 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# FDAM ML Studio — Production / Staging Compose Override (Phase 5-B)
+#
+# Use with:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#   make up-prod   # shortcut
+#
+# What this overlay adds / changes:
+#   1. STORAGE_BACKEND=postgres    → API uses PostgreSQL instead of JSON files
+#   2. DATABASE_URL / SYNC_DATABASE_URL  → point to fdam-postgres container
+#   3. fdam-nginx service          → single-port reverse proxy on host:80
+#   4. VITE_API_BASE_URL           → http://localhost/api  (through nginx)
+#   5. Removes direct port bindings for API (8000) and frontend (5173)
+#      → access everything through nginx on port 80
+#
+# First-time setup:
+#   make up-prod          # start services
+#   make migrate          # run alembic upgrade head (ONCE, on first deploy)
+#   make import-json      # (optional) import existing JSON data to PostgreSQL
+#
+# URLs in prod mode:
+#   http://localhost/          → React frontend
+#   http://localhost/api/      → FastAPI (proxied, strip prefix)
+#   http://localhost/health    → health check
+#   http://localhost/docs      → Swagger UI
+# ─────────────────────────────────────────────────────────────────────────────
+
+services:
+
+  # ── FastAPI Backend (production overrides) ────────────────────────────────
+  fdam-ml-api:
+    ports: []            # remove direct port binding; access via nginx only
+    environment:
+      # Switch to PostgreSQL backend
+      STORAGE_BACKEND:   postgres
+      DATABASE_URL:      postgresql+asyncpg://${POSTGRES_USER:-fdam}:${POSTGRES_PASSWORD:-fdam_dev_password}@fdam-postgres:5432/${POSTGRES_DB:-fdam_ml}
+      SYNC_DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-fdam}:${POSTGRES_PASSWORD:-fdam_dev_password}@fdam-postgres:5432/${POSTGRES_DB:-fdam_ml}
+      # Extend CORS to include nginx entry point
+      CORS_ORIGINS:      ${CORS_ORIGINS:-http://localhost,http://localhost:80}
+    depends_on:
+      fdam-postgres:
+        condition: service_healthy
+
+  # ── React Frontend (production overrides) ─────────────────────────────────
+  fdam-ml-frontend:
+    ports: []            # remove direct port binding; access via nginx only
+    build:
+      args:
+        # Override the API base URL — browser now uses nginx single-port entry.
+        # nginx proxies /api/ → fdam-ml-api:8000/ (strips /api/ prefix).
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost/api}
+
+  # ── nginx Reverse Proxy ───────────────────────────────────────────────────
+  fdam-nginx:
+    image: nginx:1.27-alpine
+    container_name: fdam-nginx
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      fdam-ml-api:
+        condition: service_healthy
+      fdam-ml-frontend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    networks:
+      - fdam-net
