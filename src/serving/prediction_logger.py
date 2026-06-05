@@ -1,9 +1,13 @@
-"""Prediction logger: append prediction entries to a JSONL log file.
+"""Prediction logger: append prediction entries to the configured log backend.
 
-Every inference (single or batch) is recorded in
-``metadata/prediction_logs.jsonl``. Each line is a self-contained JSON
-object.  The original input is never stored — only its SHA-256 hash is
-kept for traceability without storing potentially sensitive data.
+Every inference (single or batch) is recorded via the Repository layer.
+When ``STORAGE_BACKEND=json`` (default), entries are appended to
+``metadata/prediction_logs.jsonl`` (one JSON object per line), preserving
+the exact format from Phase 1-3.  When ``STORAGE_BACKEND=postgres``, entries
+are inserted into the ``prediction_logs`` DB table.
+
+The original input is **never** stored — only its SHA-256 hash is kept for
+traceability without retaining potentially sensitive data.
 
 Log entry format (from docs/spec.md §23)::
 
@@ -30,13 +34,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from pathlib import Path
 from typing import Any
-
-from src.config.constants import PREDICTION_LOGS_FILE
-from src.config.settings import get_settings
 
 # KST offset (+09:00)
 _KST = timezone(timedelta(hours=9))
@@ -46,7 +46,11 @@ _REQ_COUNTER: list[int] = [0]  # simple in-process counter for uniqueness
 # ─── Log entry ───────────────────────────────────────────────────────────
 @dataclass
 class PredictionLogEntry:
-    """Single prediction log record written as one JSONL line."""
+    """Single prediction log record.
+
+    This dataclass is the shared domain object used by both the JSON
+    (JSONL) and PostgreSQL backends.
+    """
 
     request_id: str
     model_name: str
@@ -61,10 +65,6 @@ class PredictionLogEntry:
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────
-def _log_path() -> Path:
-    return get_settings().METADATA_DIR / PREDICTION_LOGS_FILE
-
-
 def _generate_request_id() -> str:
     _REQ_COUNTER[0] += 1
     ts = datetime.now(_KST).strftime("%Y%m%d_%H%M%S")
@@ -92,7 +92,16 @@ def log_prediction(
     latency_ms: float = 0.0,
     caller: str = "local",
 ) -> str:
-    """Append one prediction record to the JSONL log file.
+    """Append one prediction record to the configured log backend.
+
+    Uses the Repository layer (honouring ``STORAGE_BACKEND``) to persist the
+    entry.  When ``STORAGE_BACKEND=json`` (default), the entry is written to
+    ``metadata/prediction_logs.jsonl`` exactly as before (backward-compatible).
+    When ``STORAGE_BACKEND=postgres``, the entry is inserted into the
+    ``prediction_logs`` DB table.
+
+    The original ``input_data`` is **not** stored — only its SHA-256[:16]
+    hash is persisted.
 
     Args:
         model_name:  Model identifier.
@@ -108,6 +117,8 @@ def log_prediction(
     Returns:
         The ``request_id`` of the created log entry.
     """
+    from src.repositories import get_prediction_log_repository
+
     request_id = _generate_request_id()
     now_kst = datetime.now(_KST).isoformat(timespec="seconds")
 
@@ -124,11 +135,8 @@ def log_prediction(
         latency_ms=latency_ms,
     )
 
-    log_file = _log_path()
-    log_file.parent.mkdir(parents=True, exist_ok=True)
-
-    with log_file.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(asdict(entry), ensure_ascii=False) + "\n")
+    repo = get_prediction_log_repository()
+    repo.append(entry)
 
     return request_id
 

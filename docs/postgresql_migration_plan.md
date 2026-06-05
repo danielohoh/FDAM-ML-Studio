@@ -1064,5 +1064,92 @@ Phase 4-E: **Prediction Log Repository 전환**
 - FK 없음 — 모델 삭제 후에도 로그는 보존해야 함
 ```
 
-*문서 버전: v1.1 · 2026-06-05 · FDAM ML Studio*  
-*다음 단계: Phase 4-E (Prediction Log Repository 전환)*
+---
+
+## 12. Phase 4-E 구현 완료 기록
+
+> **작성일**: 2026-06-05  
+> **상태**: ✅ 완료
+
+### Phase 4-E 구현 범위
+
+Prediction Log(JSONL 기반)를 Repository Layer로 감싸서 `STORAGE_BACKEND=json` 또는 `postgres` 설정에 따라 동작이 전환되도록 구현했습니다.
+
+### 신규 파일
+
+| 파일 | 설명 |
+|------|------|
+| `src/repositories/prediction_log_repo.py` | `PredictionLogRepository` Protocol 정의 |
+| `src/repositories/json/prediction_log_json_repo.py` | JSONL append-only 구현 (기존 포맷 호환) |
+| `src/repositories/postgres/prediction_log_pg_repo.py` | PostgreSQL 구현 (`PredictionLogORM`, append-only) |
+| `tests/test_repository_prediction_logs.py` | 60개 테스트 (json/postgres 양쪽 파라미터화) |
+
+### 변경 파일
+
+| 파일 | 변경 내용 |
+|------|-----------|
+| `src/repositories/__init__.py` | `get_prediction_log_repository()` 팩토리 추가, docstring 업데이트 |
+| `src/serving/prediction_logger.py` | JSONL 직접 쓰기 → `repo.append(entry)` 사용, 외부 API 동일 유지 |
+
+### 설계 원칙 (Prediction Log 고유)
+
+- **Append-only**: 로그는 삽입만, 수정/삭제 없음
+- **원본 input 저장 금지**: `input_hash` (SHA-256[:16]) 만 저장
+- **FK 없음**: 모델 아카이브/삭제 후에도 로그는 보존
+- **prediction 타입 통합**: int 라벨(0/1/-1)과 float 회귀값 모두 `NUMERIC(15,8)` 저장, 읽을 때 정수 판별
+
+### 현재 백엔드 지원 현황 (전체 완료)
+
+| 저장소 | json | postgres | 비고 |
+|--------|:----:|:--------:|------|
+| Dataset Registry | ✅ | ✅ | Phase 4-B 완료 |
+| Training Job Registry | ✅ | ✅ | Phase 4-C 완료 |
+| Model Version Registry | ✅ | ✅ | Phase 4-D 완료 |
+| Prediction Log | ✅ | ✅ | **Phase 4-E 완료** |
+
+**모든 Repository가 json/postgres 양쪽 백엔드를 지원합니다.**
+
+### 전환 방법
+
+```bash
+# JSON (기본값 — 변경 없음)
+STORAGE_BACKEND=json
+
+# 전체 PostgreSQL로 전환
+STORAGE_BACKEND=postgres
+SYNC_DATABASE_URL=postgresql+psycopg2://fdam:password@localhost:5432/fdam_ml
+alembic upgrade head
+```
+
+### 검증 결과
+
+- **pytest**: 431/431 통과 (신규 60 포함)
+- **ruff**: 내가 변경한 파일 모두 클린
+- **npm run build**: ✅ 성공 (React Prediction 화면 변경 없음)
+- **기존 JSONL 로그 호환**: `test_prediction_log_is_saved_to_jsonl`, `test_prediction_log_has_required_fields` 통과
+- **API 호환성**: Prediction API 응답 구조 유지, `request_id` 반환 정상
+
+### Phase 4-F에서 해야 할 일
+
+Phase 4-F: **JSON → DB 데이터 마이그레이션 스크립트**
+
+```
+범위:
+- scripts/migrate_json_to_postgres.py
+  - datasets.json → datasets 테이블 (UPSERT, 멱등)
+  - training_jobs.json → training_jobs 테이블 (UPSERT)
+  - model_registry.json → model_versions 테이블 (UPSERT + status 보존)
+  - prediction_logs.jsonl → prediction_logs 테이블 (배치 INSERT, 멱등)
+- scripts/export_postgres_to_json.py (롤백용 역방향 덤프)
+- 검증: DB 레코드 수 vs 파일 레코드 수 비교
+- 멱등성 검증 (2회 실행 후 중복 없음)
+
+주의사항:
+- 기존 JSON 파일 마이그레이션 전 백업 필수
+- prediction_logs.jsonl은 줄 단위 스트리밍 읽기 (메모리 효율)
+- model_versions: DO UPDATE로 status 보존 (promote/archive 반영)
+- STORAGE_BACKEND=json 유지 중 마이그레이션 실행 → 검증 → postgres 전환
+```
+
+*문서 버전: v1.2 · 2026-06-05 · FDAM ML Studio*  
+*다음 단계: Phase 4-F (JSON → DB 마이그레이션 스크립트)*
