@@ -1247,5 +1247,93 @@ Phase 4-G: **통합 검증**
 - scripts/__init__.py 또는 Makefile에 migration 편의 타겟 추가
 ```
 
-*문서 버전: v1.3 · 2026-06-05 · FDAM ML Studio*  
-*다음 단계: Phase 4-G (통합 검증)*
+---
+
+## 14. Phase 4-G 통합 검증 완료 기록
+
+> **작성일**: 2026-06-05  
+> **상태**: ✅ 완료
+
+### Phase 4-G 구현 범위
+
+`STORAGE_BACKEND=postgres` 모드에서 전체 FDAM ML Studio 흐름이 정상 동작하는지 검증하고, 발견된 버그를 최소 수정으로 처리했습니다.
+
+### 인프라 구성
+
+- **PostgreSQL 서비스**: `docker-compose.yml`에 `fdam-postgres` 추가 (host port 5433)
+- **psycopg2-binary**: `requirements.txt` 및 `pyproject.toml`에 추가 (동기 Repository layer 드라이버)
+- **`.env` 파일**: `STORAGE_BACKEND=json` 기본값으로 생성
+
+### 버그 발견 및 수정 (Phase 4-D/E 미완료 부분)
+
+Phase 4-G 검증 과정에서 발견된 버그:
+
+| 파일 | 문제 | 수정 내용 |
+|------|------|-----------|
+| `src/api/services/training_service.py` | `promote_to_production`을 `model_registry.py` 직접 호출 | `get_model_version_repository().promote_to_production()` 사용 |
+| `src/cli/train_cmd.py` | `promote_to_production`을 `model_registry.py` 직접 호출 | `get_model_version_repository().promote_to_production()` 사용 |
+| `src/cli/model_cmd.py` | `list_models`, `list_model_versions`, `get_model`, `promote_to_production`, `archive_model`을 `model_registry.py` 직접 호출 | 모두 repository 사용으로 변경 |
+| `src/serving/predictor.py` | `list_model_versions`를 `model_registry.py` 직접 호출 | `get_model_version_repository().list_by_name()` 사용 (lazy import로 순환 임포트 방지) |
+| `scripts/migrate_json_to_postgres.py` | dry-run 시 FK 체크가 빈 DB를 보아서 training_jobs 카운트 오류 | dry-run 모드에서는 FK 체크 생략 |
+
+### Phase 4-G E2E 검증 결과
+
+| 항목 | 결과 | 비고 |
+|------|------|------|
+| Alembic migration (`upgrade head`) | ✅ PASS | 4개 테이블 생성 완료 |
+| JSON → PostgreSQL migration (dry-run) | ✅ PASS | 정확한 카운트 표시 |
+| JSON → PostgreSQL migration (live) | ✅ PASS | 8건 마이그레이션, 0 오류 |
+| 마이그레이션 검증 (`--verify`) | ✅ PASS | 모든 테이블 file=db 일치 |
+| 멱등성 (2회 실행) | ✅ PASS | 2회째 migrated=0, skipped/updated만 발생 |
+| Export (PostgreSQL → JSON) | ✅ PASS | 8건 export |
+| Dataset 업로드 (postgres 모드) | ✅ PASS | `ds_20260605_0001` 생성 |
+| Training Job 생성 (postgres 모드) | ✅ PASS | `tj_20260605_0001` success |
+| promote=true 정상 동작 | ✅ PASS | `model_versions.status=production` |
+| Model Registry 조회 | ✅ PASS | `prod=v1` 반환 |
+| 단건 Prediction | ✅ PASS | `request_id`, `probability` 반환 |
+| prediction_logs 저장 | ✅ PASS | PostgreSQL에 2건 저장 |
+| 배치 Prediction | ✅ PASS | 500건 처리, output CSV 생성 |
+| Archive blocked (production 모델) | ✅ PASS | HTTP 400 반환 |
+| React 화면 (JSON 모드) | ✅ PASS | Docker 컨테이너 정상 (port 8000) |
+| JSON 모드 회귀 | ✅ PASS | Docker API 정상, 기존 데이터 유지 |
+| pytest 전체 | ✅ PASS | 470/470 통과 |
+| ruff | ✅ PASS | 변경 파일 모두 클린 |
+| npm run build | ✅ PASS | React 빌드 성공 |
+
+### PostgreSQL 모드 실행 방법 (로컬)
+
+```bash
+# 1. PostgreSQL 시작
+docker compose up -d fdam-postgres
+
+# 2. Alembic 마이그레이션
+DATABASE_URL="postgresql+asyncpg://fdam:fdam_dev_password@localhost:5433/fdam_ml" \
+python -m alembic upgrade head
+
+# 3. API 서버 실행 (postgres 모드)
+STORAGE_BACKEND=postgres \
+DATABASE_URL="postgresql+asyncpg://fdam:fdam_dev_password@localhost:5433/fdam_ml" \
+SYNC_DATABASE_URL="postgresql+psycopg2://fdam:fdam_dev_password@localhost:5433/fdam_ml" \
+uvicorn src.api.main:app --reload
+
+# 4. (선택) 기존 JSON 데이터 마이그레이션
+SYNC_DATABASE_URL="postgresql+psycopg2://fdam:fdam_dev_password@localhost:5433/fdam_ml" \
+python scripts/migrate_json_to_postgres.py --verify
+```
+
+### Phase 4 완료 여부
+
+**Phase 4 (PostgreSQL 마이그레이션) 전체 완료:**
+
+| Phase | 내용 | 상태 |
+|-------|------|------|
+| 4-A | DB 인프라 (SQLAlchemy ORM, Alembic) | ✅ 완료 |
+| 4-B | Dataset Repository (JSON/Postgres) | ✅ 완료 |
+| 4-C | Training Job Repository (JSON/Postgres) | ✅ 완료 |
+| 4-D | Model Version Repository (JSON/Postgres) | ✅ 완료 |
+| 4-E | Prediction Log Repository (JSON/Postgres) | ✅ 완료 |
+| 4-F | JSON → PostgreSQL 마이그레이션 스크립트 | ✅ 완료 |
+| 4-G | 통합 검증 | ✅ 완료 |
+
+*문서 버전: v1.4 · 2026-06-05 · FDAM ML Studio*  
+*Phase 4 완료 — 다음 단계: Phase 5-B (Docker Compose 고도화)*

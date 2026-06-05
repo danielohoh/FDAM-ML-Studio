@@ -220,13 +220,14 @@ class TestDryRun:
         assert result.errors == 0
 
     def test_dry_run_counts_training_jobs(self, dry_runner):
-        # Training jobs need datasets in DB first even in dry-run
-        # but in our dry_runner datasets FK check hits the empty DB
-        # So the job will be skipped (dataset not in DB).
-        # This tests the FK-awareness behaviour.
+        """In dry-run mode, FK check is skipped so all jobs are counted as migrated.
+        This gives accurate counts of what *would* be migrated assuming datasets
+        are migrated first (as required by the proper migration order).
+        """
         result = dry_runner.migrate_training_jobs()
-        # FK check: dataset not in DB → skipped
-        assert result.skipped >= 1
+        # dry-run skips FK check → 1 job would be migrated
+        assert result.migrated == 1
+        assert result.skipped == 0
 
     def test_dry_run_does_not_write_to_db(self, dry_runner, metadata_dir):
         """dry-run must leave the DB completely empty."""

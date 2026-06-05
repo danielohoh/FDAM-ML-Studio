@@ -291,20 +291,23 @@ class MigrationRunner:
                     result.error_messages.append(f"Missing job_id: {raw}")
                     continue
                 try:
-                    # Check FK: dataset must exist in DB
                     dataset_id = raw.get("dataset_id", "")
-                    dataset_exists = session.execute(
-                        select(DatasetORM.dataset_id).where(
-                            DatasetORM.dataset_id == dataset_id
-                        )
-                    ).scalar_one_or_none()
-                    if dataset_exists is None:
-                        result.skipped += 1
-                        result.error_messages.append(
-                            f"job_id={job_id}: dataset_id={dataset_id!r} "
-                            "not found in datasets table — skipping"
-                        )
-                        continue
+
+                    # In dry-run mode, skip the FK check so counts reflect
+                    # what *would* be migrated assuming datasets are migrated first.
+                    if not self.dry_run:
+                        dataset_exists = session.execute(
+                            select(DatasetORM.dataset_id).where(
+                                DatasetORM.dataset_id == dataset_id
+                            )
+                        ).scalar_one_or_none()
+                        if dataset_exists is None:
+                            result.skipped += 1
+                            result.error_messages.append(
+                                f"job_id={job_id}: dataset_id={dataset_id!r} "
+                                "not found in datasets table — skipping (run datasets migration first)"
+                            )
+                            continue
 
                     existing = session.execute(
                         select(TrainingJobORM).where(TrainingJobORM.job_id == job_id)

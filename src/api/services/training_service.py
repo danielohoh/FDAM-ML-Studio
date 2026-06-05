@@ -38,9 +38,13 @@ from src.preprocessing.encoder import encode_categoricals
 from src.preprocessing.feature_schema import FeatureSchema
 from src.preprocessing.leakage_checker import check_leakage
 from src.preprocessing.splitter import split_dataset
-from src.registry.model_registry import ModelRecord, promote_to_production
+from src.registry.model_registry import ModelRecord
 from src.registry.model_saver import save_model
-from src.repositories import get_dataset_repository, get_training_job_repository
+from src.repositories import (
+    get_dataset_repository,
+    get_model_version_repository,
+    get_training_job_repository,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -263,7 +267,8 @@ def run_training_job(req: TrainingJobRequest) -> TrainingJobRecord:
         promoted = False
         if req.promote:
             try:
-                promote_to_production(result_record.model_name, result_record.version)
+                _model_repo = get_model_version_repository()
+                _model_repo.promote_to_production(result_record.model_name, result_record.version)
                 promoted = True
                 logger.info(
                     "Promoted to production: %s %s",

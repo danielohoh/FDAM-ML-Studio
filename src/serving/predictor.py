@@ -38,7 +38,11 @@ from src.config.constants import (
     TASK_CLASSIFICATION,
 )
 from src.config.settings import get_settings
-from src.registry.model_registry import list_model_versions
+
+# get_model_version_repository is imported lazily inside load_model_artifacts()
+# to avoid a circular import:
+#   src.repositories → prediction_log_repo → prediction_logger → serving.__init__
+#   → batch_predictor → predictor → src.repositories
 
 
 # ─── Exceptions ──────────────────────────────────────────────────────────
@@ -130,7 +134,9 @@ def load_model_artifacts(
 
     # ── Resolve version ──────────────────────────────────────────────────
     if version is None:
-        records = list_model_versions(model_name)
+        from src.repositories import get_model_version_repository  # lazy import
+        _model_repo = get_model_version_repository()
+        records = _model_repo.list_by_name(model_name)
         production = [r for r in records if r.status == STATUS_PRODUCTION]
         if not production:
             raise FDAMPredictionError(

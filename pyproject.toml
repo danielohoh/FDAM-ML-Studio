@@ -37,6 +37,7 @@ dependencies = [
     "sqlalchemy>=2.0.36",
     "alembic>=1.14.0",
     "asyncpg>=0.30.0",
+    "psycopg2-binary>=2.9.0",  # synchronous PostgreSQL driver for Repository layer
 ]
 
 [project.optional-dependencies]

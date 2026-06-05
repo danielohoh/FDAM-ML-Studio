@@ -5,17 +5,12 @@ from typing import Annotated
 
 import typer
 
-from src.registry.model_registry import (
-    archive_model,
-    get_model,
-    list_model_versions,
-    list_models,
-    promote_to_production,
-)
+from src.repositories import get_model_version_repository
 
 
 def list_models_cmd() -> None:
-    records = list_models()
+    repo = get_model_version_repository()
+    records = repo.list_all()
     if not records:
         typer.echo("No models registered.")
         return
@@ -31,7 +26,8 @@ def list_models_cmd() -> None:
 def list_versions_cmd(
     model_name: Annotated[str, typer.Argument(help="Model name to list versions for.")]
 ) -> None:
-    records = list_model_versions(model_name)
+    repo = get_model_version_repository()
+    records = repo.list_by_name(model_name)
     if not records:
         typer.echo(f"No versions found for model '{model_name}'.")
         return
@@ -48,7 +44,8 @@ def show_model_cmd(
     model_name: Annotated[str, typer.Argument(help="Model name.")],
     version: Annotated[str, typer.Argument(help="Version string (e.g. v1).")],
 ) -> None:
-    rec = get_model(model_name, version)
+    repo = get_model_version_repository()
+    rec = repo.get_by_name_version(model_name, version)
     if rec is None:
         typer.echo(f"Model '{model_name}' version '{version}' not found.", err=True)
         raise typer.Exit(1)
@@ -68,8 +65,9 @@ def promote_model_cmd(
     model_name: Annotated[str, typer.Argument(help="Model name.")],
     version: Annotated[str, typer.Argument(help="Version to promote to production.")],
 ) -> None:
+    repo = get_model_version_repository()
     try:
-        promote_to_production(model_name, version)
+        repo.promote_to_production(model_name, version)
     except ValueError as e:
         typer.echo(str(e), err=True)
         raise typer.Exit(1) from e
@@ -80,8 +78,9 @@ def archive_model_cmd(
     model_name: Annotated[str, typer.Argument(help="Model name.")],
     version: Annotated[str, typer.Argument(help="Version to archive.")],
 ) -> None:
+    repo = get_model_version_repository()
     try:
-        archive_model(model_name, version)
+        repo.archive(model_name, version)
     except ValueError as e:
         typer.echo(str(e), err=True)
         raise typer.Exit(1) from e

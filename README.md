@@ -6,7 +6,7 @@ FDAM ML Studio is a general-purpose ML model builder for FDAM developers and dat
 
 ## Status
 
-**Phase 4-F complete** — Full PostgreSQL Repository Layer implemented for all 4 metadata stores (Dataset, Training Job, Model Version, Prediction Log). JSON/JSONL backend is still the default (`STORAGE_BACKEND=json`). Migration scripts for JSON → PostgreSQL (and rollback export) are in `scripts/`. Phase 5-A (Docker Compose), Phase 3-F (Settings + Dashboard), Phase 3-A–3-E (full React UI), Phase 2 (API), and Phase 1 (CLI) are all complete. See `docs/spec.md` for the full roadmap.
+**Phase 4-G complete** — Full PostgreSQL integration verified end-to-end. All 4 metadata stores (Dataset, Training Job, Model Version, Prediction Log) support both `STORAGE_BACKEND=json` (default) and `postgres`. Migration scripts are in `scripts/`. Phase 5-A (Docker Compose), Phase 3-F (Settings + Dashboard), Phase 3-A–3-E (full React UI), Phase 2 (API), and Phase 1 (CLI) are all complete. See `docs/spec.md` for the full roadmap.
 
 ## Prerequisites
 

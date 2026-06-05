@@ -38,7 +38,6 @@ from src.preprocessing.encoder import encode_categoricals
 from src.preprocessing.feature_schema import FeatureSchema
 from src.preprocessing.leakage_checker import check_leakage
 from src.preprocessing.splitter import split_dataset
-from src.registry.model_registry import promote_to_production
 from src.registry.model_saver import save_model
 
 _SUPPORTED_TASKS = ("classification", "regression", "anomaly")
@@ -281,7 +280,8 @@ def register(app: typer.Typer) -> None:
 
         # ── 17. Optional promotion ────────────────────────────────────────────
         if promote:
-            promote_to_production(model_name, record.version)
+            from src.repositories import get_model_version_repository
+            get_model_version_repository().promote_to_production(model_name, record.version)
             typer.echo(f"🚀 Promoted to production: {model_name} {record.version}")
 
 

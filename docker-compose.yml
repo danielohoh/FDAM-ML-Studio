@@ -15,6 +15,29 @@
 # ─────────────────────────────────────────────────────────────────────────────
 services:
 
+  # ── PostgreSQL (Phase 4 — metadata storage backend) ──────────────────────────
+  fdam-postgres:
+    image: postgres:16-alpine
+    container_name: fdam-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: fdam_ml
+      POSTGRES_USER: fdam
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fdam_dev_password}
+    ports:
+      # Expose on host port 5433 to avoid conflict with other PostgreSQL instances.
+      - "5433:5432"
+    volumes:
+      - fdam_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fdam -d fdam_ml"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    networks:
+      - fdam-net
+
   # ── FastAPI Backend ──────────────────────────────────────────────────────────
   fdam-ml-api:
     build:
@@ -94,3 +117,9 @@ services:
 networks:
   fdam-net:
     driver: bridge
+
+# ── Named volumes ─────────────────────────────────────────────────────────────
+volumes:
+  fdam_postgres_data:
+    # Named volume: persists across `docker compose down` (but NOT `down -v`).
+    # PostgreSQL data is preserved between container restarts and rebuilds.
