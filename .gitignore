@@ -47,6 +47,7 @@ htmlcov/
 !/outputs/reports/.gitkeep
 /outputs/predictions/*
 !/outputs/predictions/.gitkeep
+/outputs/exports/
 
 # Runtime metadata (generated at runtime — do NOT commit)
 # These files grow with every API call and contain environment-specific state.
@@ -71,3 +72,6 @@ catboost_info/
 
 # Logs
 *.log
+
+# Tool / automation artifacts
+.playwright-mcp/
