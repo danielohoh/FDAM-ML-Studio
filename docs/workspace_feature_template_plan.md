@@ -1301,3 +1301,477 @@ Feature Template 관리 필요
 default workspace 제공
 Phase 6은 Workspace + Feature Template 고도화로 진행
 ```
+
+---
+
+## 18. 현재 코드베이스 기준 정확한 데이터 모델 매핑
+
+Phase 6-B에서 추가할 워크스페이스/회사/브랜드/모델 타입/템플릿 필드를 실제 코드베이스의 4개 메타데이터 dataclass와 정확하게 매핑한다. 모든 추가 필드는 `str | None = None` (선택적, 하위 호환 보장) 형태로 정의한다.
+
+### 18.1 DatasetRecord (`src/datasets/registry.py:40`)
+
+현재 12개 필드 → Phase 6-B 이후 18개 필드 (6개 추가)
+
+**현재 필드 (12개):**
+
+| # | 필드명 | 타입 | 비고 |
+|---|---|---|---|
+| 1 | dataset_id | str | "ds_YYYYMMDD_NNNN" |
+| 2 | dataset_name | str | 사용자 노출 명 |
+| 3 | source_type | str | "csv" |
+| 4 | source_path | str | 원본 경로 문자열 |
+| 5 | original_filename | str | 파일명 (stem + suffix) |
+| 6 | file_hash | str | SHA-256 64자 |
+| 7 | row_count | int | 행 수 |
+| 8 | column_count | int | 컬럼 수 |
+| 9 | schema_json | dict[str, str] | 컬럼명 → 타입 매핑 |
+| 10 | missing_summary | dict[str, float] | 컬럼명 → 결측률 |
+| 11 | created_at | str | ISO 8601 KST |
+| 12 | created_by | str | 기본 "local_user" |
+
+**Phase 6-B 추가 필드 (6개):**
+
+```python
+workspace_id: str | None = None      # 소속 워크스페이스
+company_id:   str | None = None      # 소속 고객사 (Company)
+brand_id:     str | None = None      # 소속 브랜드 (Company 하위)
+dataset_type: str | None = None      # 원천 데이터 종류 (예: "sales_daily", "po_history")
+model_type_code: str | None = None   # 어떤 모델 타입을 위한 데이터인지
+template_id:  str | None = None      # 어떤 Feature Template을 사용했는지
+```
+
+직렬화는 기존과 동일하게 `asdict(record)` / `DatasetRecord(**raw)` 패턴을 유지한다.
+
+### 18.2 ModelRecord (`src/registry/model_registry.py:37`)
+
+현재 11개 필드 → Phase 6-B 이후 16개 필드 (5개 추가)
+
+**현재 필드 (11개):**
+
+| # | 필드명 | 타입 | 비고 |
+|---|---|---|---|
+| 1 | model_name | str | 모델 식별자 |
+| 2 | version | str | "v1", "v2", ... |
+| 3 | task | str | classification/regression/anomaly |
+| 4 | algorithm | str | "random_forest" 등 |
+| 5 | status | str | experiment/staging/production/archived |
+| 6 | model_dir | str | 아티팩트 절대경로 |
+| 7 | primary_metric | str | 1순위 지표명 |
+| 8 | primary_value | float | 1순위 지표값 |
+| 9 | created_at | str | ISO 8601 KST |
+| 10 | metrics | dict | `field(default_factory=dict)` |
+| 11 | feature_schema | dict | `field(default_factory=dict)` |
+
+**Phase 6-B 추가 필드 (5개):**
+
+```python
+workspace_id: str | None = None
+company_id:   str | None = None
+brand_id:     str | None = None
+model_type_code: str | None = None   # 매출 하락 예측 / 사입 리스크 등
+template_id:  str | None = None      # 학습에 사용한 Feature Template
+```
+
+### 18.3 TrainingJobRecord (`src/jobs/job_registry.py:45`)
+
+현재 17개 필드 → Phase 6-B 이후 22개 필드 (5개 추가)
+
+**현재 필드 (17개):**
+
+| # | 필드명 | 타입 | 비고 |
+|---|---|---|---|
+| 1 | job_id | str | "tj_YYYYMMDD_NNNN" |
+| 2 | dataset_id | str | FK 대상 (datasets.dataset_id, RESTRICT) |
+| 3 | model_name | str | 사용자 지정 모델명 |
+| 4 | task | str | classification/regression/anomaly |
+| 5 | target | str \| None | 타겟 컬럼 |
+| 6 | selected_models | list[str] | 후보 모델 키 |
+| 7 | primary_metric | str \| None | 비교용 지표 |
+| 8 | threshold | float | 분류 임계값 |
+| 9 | promote | bool | production 즉시 승격 여부 |
+| 10 | status | str | pending/running/success/failed |
+| 11 | created_at | str | 생성 시각 |
+| 12 | started_at | str \| None | 실행 시작 시각 |
+| 13 | finished_at | str \| None | 종료 시각 |
+| 14 | error_message | str \| None | 실패 메시지 |
+| 15 | result_model_name | str \| None | 결과 모델명 |
+| 16 | result_version | str \| None | 결과 버전 |
+| 17 | metrics_summary | dict \| None | 최고 모델 지표 요약 |
+
+**Phase 6-B 추가 필드 (5개):**
+
+```python
+workspace_id:    str | None = None
+company_id:      str | None = None
+brand_id:        str | None = None
+model_type_code: str | None = None
+template_id:     str | None = None
+```
+
+### 18.4 PredictionLogEntry (`src/serving/prediction_logger.py:47`)
+
+현재 10개 필드 → Phase 6-B 이후 14개 필드 (4개 추가)
+
+**현재 필드 (10개):**
+
+| # | 필드명 | 타입 | 비고 |
+|---|---|---|---|
+| 1 | request_id | str | "req_YYYYMMDD_HHMMSS_NNNNNN" |
+| 2 | model_name | str | 추론 시점 모델명 |
+| 3 | version | str | 추론 시점 버전 |
+| 4 | input_hash | str | SHA-256[:16] |
+| 5 | prediction | Any | 원본 예측값 (int/float) |
+| 6 | probability | float \| None | 분류 양성 확률 |
+| 7 | score | float \| None | 이상치 점수 |
+| 8 | predicted_at | str | ISO 8601 KST |
+| 9 | caller | str | 호출자 식별자 |
+| 10 | latency_ms | float | 추론 지연시간 |
+
+**Phase 6-B 추가 필드 (4개):**
+
+```python
+workspace_id:    str | None = None
+company_id:      str | None = None
+brand_id:        str | None = None
+model_type_code: str | None = None
+```
+
+`template_id`는 prediction log에 추가하지 않는다. 예측 시점에는 모델만 알면 충분하며, 어떤 템플릿으로 학습했는지는 ModelRecord.template_id에서 역추적 가능하다.
+
+### 18.5 공통 원칙
+
+```text
+- 모든 추가 필드의 기본값: str | None = None
+- 기존 JSON 파일에 없는 키 → dataclass **raw 언팩 시 None 자동 할당 (기존 데이터 무결성 보장)
+- DB 컬럼은 모두 NULL 허용 (nullable=True)
+- API 응답에서 None 노출 여부는 Phase 6-D에서 결정
+- JSON ↔ dataclass 왕복에서 데이터 손실/오류 없음
+```
+
+---
+
+## 19. PostgreSQL ORM 현행 구조와 충돌 검토
+
+### 19.1 ModelVersionORM 부분 유일 인덱스 현황
+
+`src/db/models/model_version.py:107-112`에 다음 주석이 있다:
+
+```python
+# NOTE: The partial unique index "only one production per model_name"
+# cannot be expressed in SQLAlchemy __table_args__ portably for SQLite.
+# It is added explicitly in the Alembic migration for PostgreSQL:
+#   CREATE UNIQUE INDEX uq_one_production_per_model
+#       ON model_versions (model_name) WHERE status = 'production';
+# The business rule is also enforced in promote_to_production() logic.
+```
+
+**중요한 사실**: 위 주석은 "Alembic 마이그레이션에서 추가될 것"이라 하지만, 실제 현재 유일하게 존재하는 마이그레이션 파일 (`alembic/versions/84365ed6a786_create_initial_tables.py`)에는 해당 DDL이 포함되어 있지 않다. 즉, `uq_one_production_per_model` 인덱스는 어느 환경에도 실제로 생성된 적이 없다.
+
+### 19.2 Phase 6-B에서의 인덱스 정책
+
+기존 단일-컬럼 부분 유일 인덱스는 실재하지 않으며, Phase 6-B에서 다음 순서로 처리한다:
+
+1. **방어적 DROP**: `DROP INDEX IF EXISTS uq_one_production_per_model` (PostgreSQL 전용) — 혹시 수동으로 생성한 환경이 있을 경우를 대비.
+2. **신규 복합 인덱스 생성**:
+
+```sql
+CREATE UNIQUE INDEX uq_production_per_brand
+    ON model_versions (company_id, brand_id, model_type_code, model_name)
+    WHERE status = 'production';
+```
+
+이 인덱스가 Phase 6 이후의 실질적인 "production 유일성" 제약이다. 회사별/브랜드별/모델 타입별로 production 모델을 1개씩만 허용한다.
+
+Phase 6-B에서 `model_version.py:107-112` 주석도 새 인덱스를 가리키도록 갱신한다.
+
+### 19.3 SQLite 부분 유일 인덱스 비호환성
+
+기존 코드베이스 주석에 명시된 것과 동일한 제약이 신규 인덱스에도 적용된다.
+
+```text
+- SQLAlchemy Index() 구문으로는 dialect 간 호환되게 WHERE 절을 표현할 수 없음
+- uq_production_per_brand도 Alembic 마이그레이션에서 dialect 분기로 추가 (PostgreSQL 전용)
+- SQLite 테스트 환경: 인덱스 미생성, promote_to_production() 로직에 코드 레벨 검증 추가
+```
+
+### 19.4 FK 정책 — 신규 테이블에도 동일 원칙 적용
+
+기존 코드베이스 FK 정책:
+
+```text
+- prediction_logs → model_versions: FK 없음 ("logs outlive model versions")
+- training_jobs → datasets: FK 있음 (ondelete='RESTRICT') — 강결합 의도적 선택
+- 나머지 테이블 간: FK 없음 (메타데이터 분리, 이식성 우선)
+```
+
+**Phase 6-B 신규 테이블 8개: 모두 FK 없음** (기존 정책 준수)
+
+| 신규 테이블 | 논리 부모 | FK 채택 여부 | 사유 |
+|---|---|---|---|
+| workspaces | — | — | 최상위 |
+| companies | workspaces | ❌ | 기존 메타 분리 정책 |
+| brands | companies | ❌ | 동일 |
+| model_types | — | — | 마스터 코드 |
+| feature_templates | companies, brands, model_types | ❌ | 동일 |
+| feature_template_items | feature_templates | ❌ | 동일 |
+| feature_column_mappings | feature_templates | ❌ | 동일 |
+| brand_required_items | brands | ❌ | 동일 |
+
+기존 4개 테이블에 추가하는 `workspace_id`, `company_id`, `brand_id`, `model_type_code`, `template_id` 컬럼도 FK 없음.
+
+### 19.5 JSON 백엔드 영향
+
+```text
+- 기존 JSON 파일: 새 필드 없음
+- dataclass **raw 언팩 시: 없는 키 → None (dataclass 기본값 작동)
+- JSON ↔ dataclass 왕복: 데이터 손실 없음
+- API 레이어: None → "default" fallback (Section 21 참조)
+- ORM 변경은 STORAGE_BACKEND=json 사용자에게 영향 없음
+```
+
+---
+
+## 20. 기존 API 호환성 유지 전략
+
+### 20.1 요청 스키마
+
+신규 필드는 모두 `Optional[str] = None`. 기존 클라이언트가 보내지 않으면 서버에서 자동으로 "default" 대체.
+
+영향 받는 요청 스키마:
+
+```text
+src/api/schemas/training.py  → TrainingJobRequest: 5개 필드 추가 (Optional)
+src/api/routers/datasets.py  → upload Form: 6개 Form 파라미터 추가 (Optional)
+src/api/routers/predictions.py → PredictRequest: 선택적 (caller 필드로 대체 가능)
+```
+
+### 20.2 응답 스키마
+
+기존 응답 스키마 **완전 유지**. 새 필드는 필요한 경우에만 `Optional[str] = None`으로 추가. 기존 응답 키 순서/이름/타입 변경 없음.
+
+### 20.3 엔드포인트 경로 및 동작
+
+다음 엔드포인트는 경로/메서드/현행 동작 모두 **불변**:
+
+```text
+POST /datasets/upload
+GET  /datasets, /datasets/{id}, /datasets/{id}/preview
+POST /training/jobs, GET /training/jobs, GET /training/jobs/{id}
+GET  /models, /models/{name}, /models/{name}/{version}
+POST /models/{name}/{version}/promote
+POST /models/{name}/{version}/archive
+POST /predict/{model_name}, POST /predict/{model_name}/batch
+GET  /predict/outputs/{filename}
+```
+
+### 20.4 GET 엔드포인트 필터 파라미터
+
+다음 선택 쿼리 파라미터를 GET 엔드포인트에 추가:
+
+```
+?workspace_id=&company_id=&brand_id=&model_type_code=
+```
+
+미지정 시 전체 결과 반환 (현행 동작 보존). 영향 엔드포인트: `/datasets`, `/training/jobs`, `/models`, `/models/{model_name}`.
+
+### 20.5 버전 정책
+
+```text
+- 모든 변경: additive-only (필드 추가만, 제거/변경 없음)
+- no version bump — /v1/ 경로 prefix 불요
+- OpenAPI 스키마: patch 단위 증분 권장
+```
+
+---
+
+## 21. Default Workspace / Demo Company / Demo Brand 전략
+
+### 21.1 시드 레코드 (Alembic 마이그레이션에 포함)
+
+```sql
+INSERT INTO workspaces (workspace_id, workspace_name) VALUES ('default', '기본 워크스페이스');
+INSERT INTO companies (company_id, workspace_id, company_name) VALUES ('demo_company', 'default', '데모 고객사');
+INSERT INTO brands (brand_id, company_id, brand_name) VALUES ('demo_brand', 'demo_company', '데모 브랜드');
+INSERT INTO model_types (model_type_code, model_type_name) VALUES
+    ('sales_drop_prediction', '매출 하락 예측'),
+    ('procurement_risk',      '사입 리스크 예측'),
+    ('qscv_risk',             'QSCV 리스크 예측'),
+    ('sales_forecast',        '매출 예측'),
+    ('closure_risk',          '폐점 리스크 예측');
+```
+
+### 21.2 기존 행에 대한 backfill
+
+```sql
+UPDATE datasets        SET workspace_id='default', company_id='demo_company', brand_id='demo_brand' WHERE workspace_id IS NULL;
+UPDATE training_jobs   SET workspace_id='default', company_id='demo_company', brand_id='demo_brand' WHERE workspace_id IS NULL;
+UPDATE model_versions  SET workspace_id='default', company_id='demo_company', brand_id='demo_brand' WHERE workspace_id IS NULL;
+UPDATE prediction_logs SET workspace_id='default', company_id='demo_company', brand_id='demo_brand' WHERE workspace_id IS NULL;
+```
+
+**순서 중요**: backfill은 반드시 `uq_production_per_brand` 인덱스 생성보다 **먼저** 수행한다 (NULL 값이 인덱스에 들어가면 부정확한 동작 가능).
+
+### 21.3 JSON 백엔드 동작
+
+```text
+- 기존 JSON 파일: 새 필드 없음 → dataclass 기본값 None 할당
+- API 레이어: None → "default" fallback 처리 (Phase 6-C에서 정규화)
+- 신규 POST 요청: workspace_id 미지정 시 서버가 "default" 채워 저장
+```
+
+### 21.4 신규 레코드 기본값 주입 위치
+
+```text
+1순위: Pydantic Request 모델의 validator (빈 값 → "default")
+2순위: Repository 레이어 save() 진입 시 None → "default"
+React 클라이언트: Phase 6-E~6-F Workspace selector 추가 후 명시적 전송
+```
+
+---
+
+## 22. Phase 6-B에서 수행할 Alembic 마이그레이션 작업 목록
+
+마이그레이션 파일명 제안: `phase6b_workspace_feature_template`
+
+### 22.1 Upgrade 단계 (순서 엄수)
+
+```text
+[ 신규 테이블 ]
+ 1. CREATE TABLE workspaces            (workspace_id PK, workspace_name, description, created_at, updated_at)
+ 2. CREATE TABLE companies             (company_id PK, workspace_id, company_name, business_type, created_at, updated_at)
+ 3. CREATE TABLE brands                (brand_id PK, company_id, brand_name, industry_type, created_at, updated_at)
+ 4. CREATE TABLE model_types           (model_type_code PK, model_type_name, description, created_at, updated_at)
+ 5. CREATE TABLE feature_templates     (template_id PK, company_id, brand_id, model_type_code, template_name, task, target_column, scope_type, description, created_at, updated_at)
+ 6. CREATE TABLE feature_template_items(id PK, template_id, feature_name, feature_group, feature_type, required_yn, default_value, description, sort_order, created_at, updated_at)
+ 7. CREATE TABLE feature_column_mappings(id PK, template_id, dataset_id, standard_feature_name, source_column_name, transform_rule JSONB, created_at, updated_at)
+ 8. CREATE TABLE brand_required_items  (id PK, company_id, brand_id, item_code, item_name, item_role, required_yn, unit, created_at, updated_at)
+
+[ 기존 테이블 컬럼 추가 — 모두 VARCHAR(64) NULLABLE ]
+ 9. ALTER TABLE datasets        ADD COLUMN workspace_id, company_id, brand_id, dataset_type, model_type_code, template_id
+10. ALTER TABLE training_jobs   ADD COLUMN workspace_id, company_id, brand_id, model_type_code, template_id
+11. ALTER TABLE model_versions  ADD COLUMN workspace_id, company_id, brand_id, model_type_code, template_id
+12. ALTER TABLE prediction_logs ADD COLUMN workspace_id, company_id, brand_id, model_type_code
+
+[ 시드 데이터 ]
+13. INSERT INTO workspaces  ('default', '기본 워크스페이스')
+14. INSERT INTO companies   ('demo_company', 'default', '데모 고객사')
+15. INSERT INTO brands      ('demo_brand', 'demo_company', '데모 브랜드')
+16. INSERT INTO model_types (5개 마스터 코드: sales_drop_prediction, procurement_risk, qscv_risk, sales_forecast, closure_risk)
+
+[ 기존 행 backfill ]
+17. UPDATE datasets        WHERE workspace_id IS NULL
+18. UPDATE training_jobs   WHERE workspace_id IS NULL
+19. UPDATE model_versions  WHERE workspace_id IS NULL
+20. UPDATE prediction_logs WHERE workspace_id IS NULL
+
+[ 인덱스 정리 및 신규 생성 ]
+21. DROP INDEX IF EXISTS uq_one_production_per_model  (방어적, PostgreSQL 전용)
+22. CREATE UNIQUE INDEX uq_production_per_brand ON model_versions(company_id, brand_id, model_type_code, model_name) WHERE status='production'  (PostgreSQL 전용, dialect 분기)
+23. CREATE INDEX ix_datasets_workspace         ON datasets(workspace_id)
+24. CREATE INDEX ix_datasets_company_brand     ON datasets(company_id, brand_id)
+25. CREATE INDEX ix_training_jobs_workspace    ON training_jobs(workspace_id)
+26. CREATE INDEX ix_training_jobs_company_brand ON training_jobs(company_id, brand_id)
+27. CREATE INDEX ix_model_versions_workspace   ON model_versions(workspace_id)
+28. CREATE INDEX ix_model_versions_company_brand_type ON model_versions(company_id, brand_id, model_type_code)
+29. CREATE INDEX ix_prediction_logs_workspace  ON prediction_logs(workspace_id)
+30. CREATE INDEX ix_prediction_logs_company_brand ON prediction_logs(company_id, brand_id)
+```
+
+**순서 불변식**: 신규 컬럼 추가(9~12) → 시드 INSERT(13~16) → backfill UPDATE(17~20) → 인덱스 생성(21~30)
+
+backfill이 인덱스 생성보다 반드시 먼저인 이유: `uq_production_per_brand`가 NULL workspace 값에 대해 부정확하게 동작하는 것을 방지.
+
+### 22.2 Downgrade 단계 (역순)
+
+```text
+ 1. DROP INDEX ix_prediction_logs_company_brand
+ 2. DROP INDEX ix_prediction_logs_workspace
+ 3. DROP INDEX ix_model_versions_company_brand_type
+ 4. DROP INDEX ix_model_versions_workspace
+ 5. DROP INDEX ix_training_jobs_company_brand
+ 6. DROP INDEX ix_training_jobs_workspace
+ 7. DROP INDEX ix_datasets_company_brand
+ 8. DROP INDEX ix_datasets_workspace
+ 9. DROP INDEX IF EXISTS uq_production_per_brand
+10. (uq_one_production_per_model 복원 생략 — 이전에도 실재한 환경 없음)
+11. DROP COLUMN prediction_logs.{workspace_id, company_id, brand_id, model_type_code}
+12. DROP COLUMN model_versions.{workspace_id, company_id, brand_id, model_type_code, template_id}
+13. DROP COLUMN training_jobs.{workspace_id, company_id, brand_id, model_type_code, template_id}
+14. DROP COLUMN datasets.{workspace_id, company_id, brand_id, dataset_type, model_type_code, template_id}
+15. DROP TABLE brand_required_items
+16. DROP TABLE feature_column_mappings
+17. DROP TABLE feature_template_items
+18. DROP TABLE feature_templates
+19. DROP TABLE model_types
+20. DROP TABLE brands
+21. DROP TABLE companies
+22. DROP TABLE workspaces
+```
+
+SQLite 지원: DROP COLUMN은 SQLAlchemy `batch_alter_table()` context 사용 필요.
+
+---
+
+## 23. 위험 요소 및 롤백 전략
+
+| # | 위험 요소 | 영향 | 완화 방안 |
+|---|---|---|---|
+| 1 | backfill UPDATE가 인덱스 생성보다 늦게 수행됨 | NULL workspace_id가 production 유일 인덱스에 포함되어 기존 production 모델 승격이 실패할 수 있음 | 마이그레이션 순서 엄수 (Section 22.1 스텝 17~20 이후 스텝 22) |
+| 2 | dataclass 기본값 `None`을 누락하고 필드만 추가 | 기존 JSON 파일 load 시 `TypeError: __init__() missing required argument` | 모든 추가 필드에 반드시 `= None` 기본값 설정. Phase 6-C 작업 전 단위 테스트 추가 |
+| 3 | 기존 production 모델 데이터가 신규 유일 인덱스 위반 | 마이그레이션 실패 (PostgreSQL 트랜잭션 자동 롤백) | backfill 이후 인덱스 생성 전, 충돌 여부 미리 검사: `SELECT company_id, brand_id, model_type_code, model_name, COUNT(*) FROM model_versions WHERE status='production' GROUP BY 1,2,3,4 HAVING COUNT(*) > 1` |
+| 4 | SQLite 테스트 DB에서 부분 유일 인덱스 미생성 | 테스트 환경에서 production 유일성 미검증 | promote_to_production() 로직에 코드 레벨 검증 추가 (Phase 6-B 코드 변경 범위) |
+| 5 | JSON 백엔드 사용자: 새 필드 JSON 직렬화 시 `None` 노출 | 응답에 `null` 값 포함 — 기존 클라이언트가 예상치 못한 키 처리 실패 가능 | API 응답에서 `None` 필드는 `exclude_none=True` 또는 별도 직렬화 처리 (Phase 6-D에서 결정) |
+| 6 | Alembic 마이그레이션 SQLite에서 컬럼 추가 문법 오류 | `ALTER TABLE ... ADD COLUMN`은 SQLite에서 제한적으로 지원 | SQLAlchemy `batch_alter_table()` context 사용 (기존 마이그레이션과 동일 패턴) |
+| 7 | 기존 203+ 테스트 중 일부가 새 dataclass 필드로 인해 실패 | 테스트 격리 환경에서 `TypeError` 또는 fixture mismatch | Phase 6-C에서 모든 테스트를 새 필드 포함 fixture로 업데이트 |
+
+### 23.1 롤백 절차
+
+```text
+1. PostgreSQL: alembic downgrade -1 (트랜잭션 자동 롤백 — 신규 테이블/컬럼만 제거)
+2. SQLite 로컬: alembic downgrade -1 (batch_alter_table 역순 수행)
+3. 데이터 손실 없음: 기존 4개 테이블의 기본 컬럼은 건드리지 않음
+4. JSON 백엔드 사용자: 마이그레이션 관계없음 (JSON 파일 직접 수정 불필요)
+5. 비상 시: 신규 테이블 DROP + 추가 컬럼 DROP만으로 원상 복구 가능
+```
+
+---
+
+## 24. 영향 범위 매트릭스 (Phase별 × Layer별)
+
+각 Phase에서 어떤 레이어가 변경되는지 전체 그림을 한눈에 파악한다.
+
+| Phase | DB (ORM/Alembic) | API (FastAPI) | Repository | CLI | React | Docker | 테스트 |
+|---|---|---|---|---|---|---|---|
+| **6-A** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| **6-B** | ✅ 신규 8테이블 + 기존 4테이블 컬럼 확장 + 인덱스 | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ 마이그레이션 smoke test |
+| **6-C** | ❌ | ✅ 신규 3 라우터 (workspace, company, model_type) | ✅ 신규 8 Repo (JSON+PG) | ❌ | ❌ | ❌ | ✅ CRUD API 테스트 |
+| **6-D** | ❌ | ✅ 신규 1 라우터 (feature_template + items + mappings) | ✅ FeatureTemplate Repo | ❌ | ❌ | ❌ | ✅ Template CRUD 테스트 |
+| **6-E** | ❌ | ❌ | ❌ | ❌ | ✅ 신규 페이지 (workspace, company/brand) + Sidebar WorkspaceSwitcher | ❌ | ⚠️ 선택적 |
+| **6-F** | ❌ | ❌ | ❌ | ❌ | ✅ 신규 페이지 (feature-templates) | ❌ | ⚠️ 선택적 |
+| **6-G** | ❌ | ✅ 기존 4 라우터에 optional 필드 + 필터 파라미터 추가 | ✅ 기존 4 Repo 업데이트 (workspace 필터) | ⚠️ predict/train에 선택 인수 추가 | ✅ Training Form + Model 화면 workspace 필터 추가 | ❌ | ✅ 기존 API 호환성 회귀 테스트 |
+| **6-H** | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ 샘플 데이터 학습 테스트 |
+| **6-I** | ❌ | ❌ | ❌ | ❌ | ❌ | ⚠️ Spring 연동 환경 설정 | ❌ |
+
+**범례**:
+
+```text
+✅ 해당 Phase에서 반드시 변경
+⚠️ 선택적 또는 부분 변경
+❌ 변경 없음
+```
+
+**병렬 실행 가능 Phase 쌍**:
+
+```text
+6-C + 6-D   → 각각 독립적 신규 API (의존성 없음)
+6-E + 6-F   → 각각 독립적 신규 UI 페이지 (의존성 없음)
+```
+
+**선행 관계**:
+
+```text
+6-B → 모든 후속 Phase (DB 없이 API/UI 불가)
+6-C, 6-D → 6-G (Workspace 적용 전 API 준비 필요)
+6-E, 6-F → 6-G (UI에서 Workspace 선택 후 기존 화면에 필터 연결)
+6-G → 6-H (사입 PoC는 Workspace 구조 완성 후)
+```
