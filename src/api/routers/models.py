@@ -11,10 +11,9 @@ Exposes five endpoints under ``/models``:
 All endpoints require ``X-API-Key`` when ``ENABLE_API_AUTH=true`` via the
 router-level ``verify_api_key`` dependency.
 
-This is a thin HTTP wrapper: all business logic lives in
-:mod:`src.registry.model_registry`. The ONE policy enforced here is the
-"cannot archive production" rule, because :func:`~src.registry.model_registry.archive_model`
-does not check the current status.
+This is a thin HTTP wrapper: business logic lives in the Repository layer
+(see :func:`~src.repositories.get_model_version_repository`).  The ONE policy
+enforced here is the "cannot archive production" rule.
 """
 from __future__ import annotations
 
@@ -30,14 +29,8 @@ from src.api.schemas.models import (
     ModelVersionResponse,
 )
 from src.config.constants import STATUS_PRODUCTION
-from src.registry.model_registry import (
-    ModelRecord,
-    archive_model,
-    get_model,
-    list_model_versions,
-    list_models,
-    promote_to_production,
-)
+from src.registry.model_registry import ModelRecord
+from src.repositories import get_model_version_repository
 
 router = APIRouter(
     prefix="/models",
@@ -119,7 +112,8 @@ def _require_record(model_name: str, version: str) -> ModelRecord:
     Shared guard used by the detail, archive endpoints (and as belt-and-
     suspenders in archive before the 400 check). Promotes DRY 404 handling.
     """
-    record = get_model(model_name, version)
+    repo = get_model_version_repository()
+    record = repo.get_by_name_version(model_name, version)
     if record is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -145,10 +139,11 @@ def _require_record(model_name: str, version: str) -> ModelRecord:
 )
 async def list_all_models() -> ApiResponse[list[ModelSummaryResponse]]:
     """Return the grouped summary of all models."""
+    repo = get_model_version_repository()
     return ApiResponse[list[ModelSummaryResponse]](
         success=True,
         message="OK",
-        data=_group_by_model_name(list_models()),
+        data=_group_by_model_name(repo.list_all()),
     )
 
 
@@ -166,7 +161,8 @@ async def list_versions(
     model_name: str,
 ) -> ApiResponse[list[ModelVersionResponse]]:
     """Return all versions of the given model name."""
-    versions = list_model_versions(model_name)
+    repo = get_model_version_repository()
+    versions = repo.list_by_name(model_name)
     if not versions:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -223,9 +219,10 @@ async def promote_model(
     model_name: str,
     version: str,
 ) -> ApiResponse[ModelDetailResponse]:
-    """Delegate to promote_to_production; map ValueError to 404."""
+    """Delegate to repository.promote_to_production; map ValueError to 404."""
+    repo = get_model_version_repository()
     try:
-        record = promote_to_production(model_name, version)
+        record = repo.promote_to_production(model_name, version)
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -266,7 +263,8 @@ async def archive_model_endpoint(
                 "Promote another version to production first."
             ),
         )
-    record = archive_model(model_name, version)
+    repo = get_model_version_repository()
+    record = repo.archive(model_name, version)
     return ApiResponse[ModelDetailResponse](
         success=True,
         message=f"Archived '{model_name}' {version}.",

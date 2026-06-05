@@ -2,7 +2,8 @@
 
 Phase 4-B adds the Dataset Repository.
 Phase 4-C adds the Training Job Repository.
-Model and Prediction Log repositories will be added in Phases 4-D and 4-E.
+Phase 4-D adds the Model Version Repository.
+Prediction Log repository will be added in Phase 4-E.
 
 Backend selection is controlled by the ``STORAGE_BACKEND`` environment variable
 (see :class:`~src.config.settings.Settings`):
@@ -12,10 +13,15 @@ Backend selection is controlled by the ``STORAGE_BACKEND`` environment variable
 
 Quick-start::
 
-    from src.repositories import get_dataset_repository, get_training_job_repository
+    from src.repositories import (
+        get_dataset_repository,
+        get_training_job_repository,
+        get_model_version_repository,
+    )
 
-    ds_repo  = get_dataset_repository()          # honouring STORAGE_BACKEND
-    job_repo = get_training_job_repository()
+    ds_repo    = get_dataset_repository()           # honouring STORAGE_BACKEND
+    job_repo   = get_training_job_repository()
+    model_repo = get_model_version_repository()
 
 Switching backends without code change::
 
@@ -29,6 +35,7 @@ Switching backends without code change::
 from __future__ import annotations
 
 from src.repositories.dataset_repo import DatasetRepository
+from src.repositories.model_version_repo import ModelVersionRepository
 from src.repositories.training_job_repo import TrainingJobRepository
 
 
@@ -108,9 +115,49 @@ def get_training_job_repository(sync_url: str | None = None) -> TrainingJobRepos
     )
 
 
+def get_model_version_repository(sync_url: str | None = None) -> ModelVersionRepository:
+    """Return the configured :class:`ModelVersionRepository` implementation.
+
+    The backend is selected from ``Settings.STORAGE_BACKEND``:
+
+    - ``"json"``     → :class:`~src.repositories.json.model_version_json_repo.ModelVersionJsonRepository`
+    - ``"postgres"`` → :class:`~src.repositories.postgres.model_version_pg_repo.ModelVersionPgRepository`
+
+    Args:
+        sync_url: Override ``Settings.SYNC_DATABASE_URL`` for the PostgreSQL
+                  backend.  Useful in tests (e.g. pass ``"sqlite:///:memory:"``).
+
+    Returns:
+        A concrete ``ModelVersionRepository`` instance.
+
+    Raises:
+        ValueError: Unknown ``STORAGE_BACKEND`` value.
+    """
+    from src.config.settings import get_settings
+
+    backend = get_settings().STORAGE_BACKEND.lower().strip()
+
+    if backend == "json":
+        from src.repositories.json.model_version_json_repo import ModelVersionJsonRepository
+
+        return ModelVersionJsonRepository()
+
+    if backend == "postgres":
+        from src.repositories.postgres.model_version_pg_repo import ModelVersionPgRepository
+
+        return ModelVersionPgRepository(sync_url=sync_url)
+
+    raise ValueError(
+        f"Unknown STORAGE_BACKEND value: {backend!r}. "
+        "Expected 'json' or 'postgres'."
+    )
+
+
 __all__ = [
     "DatasetRepository",
+    "ModelVersionRepository",
     "TrainingJobRepository",
     "get_dataset_repository",
+    "get_model_version_repository",
     "get_training_job_repository",
 ]

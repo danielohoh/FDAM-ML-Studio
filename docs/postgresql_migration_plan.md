@@ -986,5 +986,83 @@ def test_db_url():
 
 ---
 
-*문서 버전: v1.0 · 2026-06-04 · FDAM ML Studio*  
-*다음 단계: 이 문서를 기반으로 Phase 4-A 구현 시작*
+---
+
+## 11. Phase 4-D 구현 완료 기록
+
+> **작성일**: 2026-06-05  
+> **상태**: ✅ 완료
+
+### Phase 4-D 구현 범위
+
+Model Registry를 Repository Layer로 감싸서 `STORAGE_BACKEND=json` 또는 `postgres` 설정에 따라 동작이 전환되도록 구현했습니다.
+
+### 신규 파일
+
+| 파일 | 설명 |
+|------|------|
+| `src/repositories/model_version_repo.py` | `ModelVersionRepository` Protocol 정의 |
+| `src/repositories/json/model_version_json_repo.py` | JSON 파일 기반 구현 (기존 `model_registry.py` 래핑) |
+| `src/repositories/postgres/model_version_pg_repo.py` | PostgreSQL 기반 구현 (동기 SQLAlchemy, `ModelVersionORM` 사용) |
+| `tests/test_repository_model_versions.py` | 78개 테스트 (json/postgres 양쪽 파라미터화) |
+
+### 변경 파일
+
+| 파일 | 변경 내용 |
+|------|-----------|
+| `src/repositories/__init__.py` | `get_model_version_repository()` 팩토리 추가 |
+| `src/api/routers/models.py` | `model_registry.py` 직접 호출 → `repo = get_model_version_repository()` 사용 |
+| `src/registry/model_saver.py` | `_append_record()` 직접 호출 → `repo.save(record)` 사용; 버전 결정도 `repo.list_by_name()` 경유 |
+
+### 현재 백엔드 지원 현황
+
+| 저장소 | json | postgres | 비고 |
+|--------|:----:|:--------:|------|
+| Dataset Registry | ✅ | ✅ | Phase 4-B 완료 |
+| Training Job Registry | ✅ | ✅ | Phase 4-C 완료 |
+| Model Version Registry | ✅ | ✅ | **Phase 4-D 완료** |
+| Prediction Log | ✅ | ❌ | Phase 4-E에서 전환 예정 |
+
+### 전환 방법
+
+```bash
+# JSON (기본값 — 변경 없음)
+STORAGE_BACKEND=json
+
+# PostgreSQL으로 전환
+STORAGE_BACKEND=postgres
+SYNC_DATABASE_URL=postgresql+psycopg2://fdam:password@localhost:5432/fdam_ml
+
+# Alembic 마이그레이션 (최초 1회)
+alembic upgrade head
+```
+
+### 검증 결과
+
+- **pytest**: 371/371 통과 (신규 78 포함)
+- **ruff**: 내가 변경한 파일 모두 클린 (기존 `data/samples/generate_samples.py`의 7개 pre-existing 오류는 별개)
+- **npm run build**: ✅ 성공 (React Model Registry 화면 변경 없음)
+- **API 호환성**: `GET /models`, `GET /models/{model_name}`, `GET /models/{model_name}/{version}`, `POST /models/{model_name}/{version}/promote`, `POST /models/{model_name}/{version}/archive` 응답 구조 동일 유지
+
+### Phase 4-E에서 해야 할 일
+
+Phase 4-E: **Prediction Log Repository 전환**
+
+```
+범위:
+- src/repositories/prediction_log_repo.py      ← PredictionLogRepository Protocol
+- src/repositories/json/prediction_log_json_repo.py  ← JSONL append-only 래퍼
+- src/repositories/postgres/prediction_log_pg_repo.py ← PredictionLogORM 사용
+- src/repositories/__init__.py                 ← get_prediction_log_repository() 추가
+- src/serving/prediction_logger.py             ← repo.append(entry) 사용
+- tests/test_repository_prediction_logs.py     ← json/postgres 파라미터화 테스트
+
+주의사항:
+- Prediction Log는 append-only (update/delete 없음)
+- request_id UUID 생성 전략 개선 검토 (멀티 프로세스 충돌 방지)
+- PredictionLogORM: prediction 컬럼은 NUMERIC(15,8) — int 라벨과 float 값 통합
+- FK 없음 — 모델 삭제 후에도 로그는 보존해야 함
+```
+
+*문서 버전: v1.1 · 2026-06-05 · FDAM ML Studio*  
+*다음 단계: Phase 4-E (Prediction Log Repository 전환)*
