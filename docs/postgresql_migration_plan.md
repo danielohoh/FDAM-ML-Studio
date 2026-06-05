@@ -1151,5 +1151,101 @@ Phase 4-F: **JSON → DB 데이터 마이그레이션 스크립트**
 - STORAGE_BACKEND=json 유지 중 마이그레이션 실행 → 검증 → postgres 전환
 ```
 
-*문서 버전: v1.2 · 2026-06-05 · FDAM ML Studio*  
-*다음 단계: Phase 4-F (JSON → DB 마이그레이션 스크립트)*
+---
+
+## 13. Phase 4-F 구현 완료 기록
+
+> **작성일**: 2026-06-05  
+> **상태**: ✅ 완료
+
+### Phase 4-F 구현 범위
+
+기존 JSON/JSONL 메타데이터 파일을 PostgreSQL로 이전하는 마이그레이션 스크립트와 역방향 export 스크립트를 구현했습니다.
+
+### 신규 파일
+
+| 파일 | 설명 |
+|------|------|
+| `scripts/migrate_json_to_postgres.py` | JSON → PostgreSQL 마이그레이션 (멱등, dry-run, 선택 마이그레이션) |
+| `scripts/export_postgres_to_json.py` | PostgreSQL → JSON/JSONL export (롤백/백업용) |
+| `tests/test_migration_scripts.py` | 39개 테스트 (마이그레이션 + export + 멱등성 + 라운드트립) |
+
+### 마이그레이션 실행 방법
+
+```bash
+# 1. 마이그레이션 전 백업
+cp metadata/datasets.json metadata/datasets_backup_$(date +%Y%m%d).json
+cp metadata/training_jobs.json metadata/training_jobs_backup_$(date +%Y%m%d).json
+cp metadata/model_registry.json metadata/model_registry_backup_$(date +%Y%m%d).json
+cp metadata/prediction_logs.jsonl metadata/prediction_logs_backup_$(date +%Y%m%d).jsonl
+
+# 2. DB 스키마 생성 (최초 1회)
+SYNC_DATABASE_URL=postgresql+psycopg2://fdam:password@localhost:5432/fdam_ml \
+alembic upgrade head
+
+# 3. Dry Run (마이그레이션 건수 확인)
+SYNC_DATABASE_URL=postgresql+psycopg2://fdam:password@localhost:5432/fdam_ml \
+python scripts/migrate_json_to_postgres.py --dry-run
+
+# 4. 전체 마이그레이션 실행
+SYNC_DATABASE_URL=postgresql+psycopg2://fdam:password@localhost:5432/fdam_ml \
+python scripts/migrate_json_to_postgres.py --verify
+
+# 5. 특정 테이블만 마이그레이션
+python scripts/migrate_json_to_postgres.py --only datasets
+python scripts/migrate_json_to_postgres.py --only training_jobs
+python scripts/migrate_json_to_postgres.py --only model_versions
+python scripts/migrate_json_to_postgres.py --only prediction_logs
+
+# 6. STORAGE_BACKEND 전환
+echo "STORAGE_BACKEND=postgres" >> .env
+echo "SYNC_DATABASE_URL=postgresql+psycopg2://fdam:password@localhost:5432/fdam_ml" >> .env
+# 서버 재시작
+```
+
+### Export (롤백용) 실행 방법
+
+```bash
+# 전체 export (PostgreSQL → JSON/JSONL)
+SYNC_DATABASE_URL=postgresql+psycopg2://fdam:password@localhost:5432/fdam_ml \
+python scripts/export_postgres_to_json.py --output-dir outputs/exports/latest
+
+# 특정 테이블만
+python scripts/export_postgres_to_json.py --only model_versions
+python scripts/export_postgres_to_json.py --only prediction_logs
+
+# Dry run (건수만 확인)
+python scripts/export_postgres_to_json.py --dry-run
+```
+
+### 마이그레이션 설계 원칙
+
+| 테이블 | 중복 처리 | 비고 |
+|--------|-----------|------|
+| datasets | SKIP if dataset_id exists | file_hash 기준 dedup 유지 |
+| training_jobs | SKIP if job_id exists | dataset_id FK 없으면 skip (warn) |
+| model_versions | UPDATE status if exists | promote/archive 상태 보존 |
+| prediction_logs | SKIP if request_id exists | request_id 없는 라인 skip |
+
+### 검증 결과
+
+- **pytest**: 470/470 통과 (신규 39 포함)
+- **ruff**: 클린 (25개 auto-fix 후 0 errors)
+- **npm run build**: ✅ 성공
+
+### Phase 4-G에서 해야 할 일
+
+Phase 4-G: **통합 검증**
+
+```
+범위:
+- STORAGE_BACKEND=postgres 환경에서 전체 테스트 스위트 실행
+- docker compose up으로 통합 환경 검증
+- E2E: Dataset 업로드 → Training → Model 조회 → 예측 → 로그 확인
+- JSON vs PostgreSQL 응답 시간 비교
+- README 및 DEMO.md 업데이트
+- scripts/__init__.py 또는 Makefile에 migration 편의 타겟 추가
+```
+
+*문서 버전: v1.3 · 2026-06-05 · FDAM ML Studio*  
+*다음 단계: Phase 4-G (통합 검증)*

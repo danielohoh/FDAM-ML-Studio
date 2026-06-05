@@ -6,7 +6,7 @@ FDAM ML Studio is a general-purpose ML model builder for FDAM developers and dat
 
 ## Status
 
-**Phase 4-A complete** — PostgreSQL DB infrastructure added (SQLAlchemy 2.x ORM models, Alembic migrations, async session factory). JSON backend remains the default (`STORAGE_BACKEND=json`). Phase 5-A (Docker Compose), Phase 3-F (Settings + Dashboard), Phase 3-A–3-E (full React UI), Phase 2 (API), and Phase 1 (CLI) are all complete. See `docs/spec.md` for the full roadmap.
+**Phase 4-F complete** — Full PostgreSQL Repository Layer implemented for all 4 metadata stores (Dataset, Training Job, Model Version, Prediction Log). JSON/JSONL backend is still the default (`STORAGE_BACKEND=json`). Migration scripts for JSON → PostgreSQL (and rollback export) are in `scripts/`. Phase 5-A (Docker Compose), Phase 3-F (Settings + Dashboard), Phase 3-A–3-E (full React UI), Phase 2 (API), and Phase 1 (CLI) are all complete. See `docs/spec.md` for the full roadmap.
 
 ## Prerequisites
 
@@ -508,7 +508,40 @@ alembic upgrade head
 |------|--------|------|
 | `STORAGE_BACKEND` | `json` | `json` = JSON 파일(기본), `postgres` = PostgreSQL |
 | `DATABASE_URL` | `sqlite+aiosqlite:///./fdam_ml_dev.db` | SQLAlchemy async DB URL |
+| `SYNC_DATABASE_URL` | `sqlite:///./fdam_ml_dev.db` | SQLAlchemy sync DB URL (Repository layer) |
 | `TEST_DATABASE_URL` | `sqlite+aiosqlite:///:memory:` | 테스트용 in-memory SQLite |
+
+### JSON → PostgreSQL 데이터 이전 (Phase 4-F)
+
+기존 JSON 파일 데이터를 PostgreSQL로 이전합니다.
+
+```bash
+# 1. 스키마 생성
+SYNC_DATABASE_URL=postgresql+psycopg2://fdam:pw@localhost:5432/fdam_ml \
+alembic upgrade head
+
+# 2. Dry Run (건수 확인)
+SYNC_DATABASE_URL=postgresql+psycopg2://fdam:pw@localhost:5432/fdam_ml \
+python scripts/migrate_json_to_postgres.py --dry-run
+
+# 3. 전체 마이그레이션 + 검증
+SYNC_DATABASE_URL=postgresql+psycopg2://fdam:pw@localhost:5432/fdam_ml \
+python scripts/migrate_json_to_postgres.py --verify
+
+# 4. STORAGE_BACKEND 전환
+STORAGE_BACKEND=postgres SYNC_DATABASE_URL=... uvicorn src.api.main:app --reload
+```
+
+### PostgreSQL → JSON Export (롤백)
+
+```bash
+# 즉시 롤백: 환경변수만 변경
+STORAGE_BACKEND=json uvicorn src.api.main:app --reload
+
+# 데이터 덤프 (DB → JSON)
+SYNC_DATABASE_URL=postgresql+psycopg2://fdam:pw@localhost:5432/fdam_ml \
+python scripts/export_postgres_to_json.py --output-dir outputs/exports/rollback
+```
 
 > **중요**: `STORAGE_BACKEND=json`이 기본값이므로 `DATABASE_URL`을 설정하지 않아도 기존 CLI, FastAPI, React, Docker Compose 모두 그대로 동작합니다.
 
