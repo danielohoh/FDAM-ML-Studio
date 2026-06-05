@@ -22,6 +22,7 @@ from pathlib import Path
 
 import pandas as pd
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi.responses import FileResponse
 
 from src.api.dependencies import verify_api_key
 from src.api.schemas.common import ApiResponse
@@ -239,6 +240,48 @@ async def predict_batch_endpoint(
             output_path=result.output_path,
             preview=preview,
         ),
+    )
+
+
+# ─── GET /predict/outputs/{filename} ─────────────────────────────────────────
+
+
+@router.get(
+    "/outputs/{filename}",
+    summary="Download a saved prediction CSV",
+    description=(
+        "Returns a previously saved batch-prediction CSV file. "
+        "The ``filename`` must match a file inside ``{OUTPUT_DIR}/predictions/``."
+    ),
+    responses={
+        200: {"content": {"text/csv": {}}, "description": "CSV file download"},
+        404: {"description": "File not found"},
+    },
+)
+async def download_prediction_csv(
+    filename: str,
+    settings: Settings = Depends(get_settings),
+) -> FileResponse:
+    """Serve a saved prediction CSV as a download."""
+    # Sanitise: only allow the basename — block directory traversal
+    safe_name = Path(filename).name
+    if safe_name != filename or not safe_name.endswith(".csv"):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Prediction output not found: {filename}",
+        )
+
+    file_path = settings.OUTPUT_DIR / "predictions" / safe_name
+    if not file_path.is_file():
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Prediction output not found: {filename}",
+        )
+
+    return FileResponse(
+        path=str(file_path),
+        filename=safe_name,
+        media_type="text/csv",
     )
 
 

@@ -318,6 +318,26 @@
   background: var(--color-gray-200);
 }
 
+.downloadBtn {
+  font-size: var(--font-size-xs);
+  padding: 4px 10px;
+  background: var(--color-primary);
+  color: #fff;
+  border-radius: var(--radius-sm);
+  font-weight: var(--font-weight-medium);
+  transition: background 0.12s ease;
+  flex-shrink: 0;
+}
+
+.downloadBtn:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.downloadBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* ── Preview table ── */
 .previewTitle {
   font-size: var(--font-size-sm);

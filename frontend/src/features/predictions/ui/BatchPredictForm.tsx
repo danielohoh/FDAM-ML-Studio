@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { usePredictBatch } from '../hooks/usePredictions'
 import { useModels } from '@/features/models/hooks/useModels'
+import { downloadPredictionCsv } from '@/entities/prediction/api/predictionApi'
 import { PREDICTION_HIGHLIGHT_COLS } from '@/entities/prediction/model/types'
 import { Spinner } from '@/shared/ui/States'
 import styles from './BatchPredictForm.module.css'
@@ -30,6 +31,8 @@ export function BatchPredictForm({
   const [logEnabled, setLogEnabled] = useState(true)
   const [caller, setCaller] = useState('frontend')
   const [pathCopied, setPathCopied] = useState(false)
+  const [downloading, setDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const mutation = usePredictBatch()
@@ -145,7 +148,30 @@ export function BatchPredictForm({
                 >
                   {pathCopied ? '✓ 복사됨' : '복사'}
                 </button>
+                <button
+                  type="button"
+                  className={styles.downloadBtn}
+                  disabled={downloading}
+                  onClick={async () => {
+                    setDownloading(true)
+                    setDownloadError(null)
+                    try {
+                      await downloadPredictionCsv(r.output_path!)
+                    } catch (err) {
+                      setDownloadError(
+                        err instanceof Error ? err.message : '다운로드에 실패했습니다.',
+                      )
+                    } finally {
+                      setDownloading(false)
+                    }
+                  }}
+                >
+                  {downloading ? '다운로드 중…' : '⬇ 다운로드'}
+                </button>
               </div>
+              {downloadError && (
+                <p className={styles.fieldError}>{downloadError}</p>
+              )}
             </div>
           )}
         </div>
