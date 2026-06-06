@@ -203,6 +203,12 @@ def _run_pipeline(
         threshold=req.threshold,
         feature_names=list(enc.df.columns),
         target_series=clean.target_series,
+        workspace_id=getattr(req, "workspace_id", None),
+        company_id=getattr(req, "company_id", None),
+        brand_id=getattr(req, "brand_id", None),
+        model_type_code=getattr(req, "model_type_code", None),
+        template_id=getattr(req, "template_id", None),
+        dataset_id=req.dataset_id,
     )
     logger.info("Model saved: %s %s → %s", record.model_name, record.version, record.model_dir)
 
@@ -253,6 +259,11 @@ def run_training_job(req: TrainingJobRequest) -> TrainingJobRecord:
         primary_metric=req.primary_metric,
         threshold=req.threshold,
         promote=req.promote,
+        workspace_id=getattr(req, "workspace_id", None),
+        company_id=getattr(req, "company_id", None),
+        brand_id=getattr(req, "brand_id", None),
+        model_type_code=getattr(req, "model_type_code", None),
+        template_id=getattr(req, "template_id", None),
     )
     logger.info("Training job created: %s", job.job_id)
 

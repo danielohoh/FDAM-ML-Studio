@@ -76,6 +76,12 @@ def _record_to_list_item(record) -> DatasetListItemResponse:
         row_count=record.row_count,
         column_count=record.column_count,
         created_at=record.created_at,
+        workspace_id=getattr(record, "workspace_id", None),
+        company_id=getattr(record, "company_id", None),
+        brand_id=getattr(record, "brand_id", None),
+        dataset_type=getattr(record, "dataset_type", None),
+        model_type_code=getattr(record, "model_type_code", None),
+        template_id=getattr(record, "template_id", None),
     )
 
 
@@ -151,6 +157,13 @@ async def upload_dataset(
         description="Target column name. Required for classification/regression; "
         "optional for anomaly.",
     ),
+    # Phase 6-G: optional workspace context fields
+    workspace_id: str | None = Form(None, description="Workspace context (optional)."),
+    company_id: str | None = Form(None, description="Company context (optional)."),
+    brand_id: str | None = Form(None, description="Brand context (optional)."),
+    dataset_type: str | None = Form(None, description="Semantic dataset category (optional)."),
+    model_type_code: str | None = Form(None, description="Model type reference (optional)."),
+    template_id: str | None = Form(None, description="Feature template reference (optional)."),
     settings: Settings = Depends(get_settings),
 ) -> ApiResponse[DatasetDetailResponse]:
     """Upload a CSV, profile it, validate it, and register it in the Dataset Registry.
@@ -212,7 +225,17 @@ async def upload_dataset(
         )
 
     # ── 6. Register (SHA-256 dedup inside repository) ────────────────────
-    record = get_dataset_repository().register(saved_path, dataset_name, profile)
+    record = get_dataset_repository().register(
+        saved_path,
+        dataset_name,
+        profile,
+        workspace_id=workspace_id or None,
+        company_id=company_id or None,
+        brand_id=brand_id or None,
+        dataset_type=dataset_type or None,
+        model_type_code=model_type_code or None,
+        template_id=template_id or None,
+    )
 
     # Dedup hit: register_dataset returned an existing record whose
     # source_path differs from the file we just wrote → delete duplicate.

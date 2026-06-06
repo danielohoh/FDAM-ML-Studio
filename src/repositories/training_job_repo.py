@@ -47,10 +47,22 @@ class TrainingJobRepository(Protocol):
         primary_metric: str | None,
         threshold: float,
         promote: bool,
+        workspace_id: str | None = None,
+        company_id: str | None = None,
+        brand_id: str | None = None,
+        model_type_code: str | None = None,
+        template_id: str | None = None,
     ) -> TrainingJobRecord:
         """Create a new training job record with ``status="pending"`` and persist it.
 
         There is no deduplication — every call produces a brand-new record.
+
+        Args:
+            workspace_id: Optional workspace context (Phase 6-G).
+            company_id:   Optional company context (Phase 6-G).
+            brand_id:     Optional brand context (Phase 6-G).
+            model_type_code: Optional model type reference (Phase 6-G).
+            template_id:  Optional feature template reference (Phase 6-G).
 
         Returns:
             The newly created :class:`~src.jobs.job_registry.TrainingJobRecord`.

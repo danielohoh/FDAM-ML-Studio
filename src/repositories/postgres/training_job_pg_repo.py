@@ -95,6 +95,11 @@ def _orm_to_record(row: TrainingJobORM) -> TrainingJobRecord:
         result_model_name=row.result_model_name,
         result_version=row.result_version,
         metrics_summary=dict(row.metrics_summary) if row.metrics_summary else None,
+        workspace_id=row.workspace_id,
+        company_id=row.company_id,
+        brand_id=row.brand_id,
+        model_type_code=row.model_type_code,
+        template_id=row.template_id,
     )
 
 
@@ -171,6 +176,11 @@ class TrainingJobPgRepository:
         primary_metric: str | None,
         threshold: float,
         promote: bool,
+        workspace_id: str | None = None,
+        company_id: str | None = None,
+        brand_id: str | None = None,
+        model_type_code: str | None = None,
+        template_id: str | None = None,
     ) -> TrainingJobRecord:
         """Insert a new training job row with ``status="pending"``."""
         with self._session() as session:
@@ -188,6 +198,11 @@ class TrainingJobPgRepository:
                 threshold=threshold,
                 promote=promote,
                 status=JOB_PENDING,
+                workspace_id=workspace_id,
+                company_id=company_id,
+                brand_id=brand_id,
+                model_type_code=model_type_code,
+                template_id=template_id,
             )
             session.add(row)
             session.flush()
@@ -211,6 +226,11 @@ class TrainingJobPgRepository:
                 result_model_name=None,
                 result_version=None,
                 metrics_summary=None,
+                workspace_id=workspace_id,
+                company_id=company_id,
+                brand_id=brand_id,
+                model_type_code=model_type_code,
+                template_id=template_id,
             )
 
     def update_job(self, job_id: str, **patch: Any) -> TrainingJobRecord:

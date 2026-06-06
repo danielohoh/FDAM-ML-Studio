@@ -17,6 +17,12 @@ class TrainingJobRequest(BaseModel):
     primary_metric: str | None = Field(default=None, description="Primary comparison metric. Uses task default if omitted.")
     threshold: float = Field(default=0.5, ge=0.0, le=1.0, description="Classification decision threshold.")
     promote: bool = Field(default=False, description="Promote the best model to production after training.")
+    # Phase 6-G: optional workspace context (all fields ignored if omitted — backward compat)
+    workspace_id: str | None = Field(default=None, description="Workspace context (optional).")
+    company_id: str | None = Field(default=None, description="Company context (optional).")
+    brand_id: str | None = Field(default=None, description="Brand context (optional).")
+    model_type_code: str | None = Field(default=None, description="Model type code (optional).")
+    template_id: str | None = Field(default=None, description="Feature template ID (optional). Provides task/target hints.")
 
     @model_validator(mode="after")
     def _require_target_for_supervised_tasks(self) -> TrainingJobRequest:
@@ -50,6 +56,12 @@ class TrainingJobDetailResponse(BaseModel):
     result_model_name: str | None
     result_version: str | None
     metrics_summary: dict | None
+    # Phase 6-G: optional workspace context fields (None for pre-6G jobs)
+    workspace_id: str | None = None
+    company_id: str | None = None
+    brand_id: str | None = None
+    model_type_code: str | None = None
+    template_id: str | None = None
 
 
 class TrainingJobListItemResponse(BaseModel):

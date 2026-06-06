@@ -47,6 +47,11 @@ class TrainingJobJsonRepository:
         primary_metric: str | None,
         threshold: float,
         promote: bool,
+        workspace_id: str | None = None,
+        company_id: str | None = None,
+        brand_id: str | None = None,
+        model_type_code: str | None = None,
+        template_id: str | None = None,
     ) -> TrainingJobRecord:
         """Delegate to :func:`~src.jobs.job_registry.create_job`."""
         return create_job(
@@ -58,6 +63,11 @@ class TrainingJobJsonRepository:
             primary_metric=primary_metric,
             threshold=threshold,
             promote=promote,
+            workspace_id=workspace_id,
+            company_id=company_id,
+            brand_id=brand_id,
+            model_type_code=model_type_code,
+            template_id=template_id,
         )
 
     def update_job(self, job_id: str, **patch: Any) -> TrainingJobRecord:

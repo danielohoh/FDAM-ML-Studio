@@ -82,6 +82,12 @@ def _orm_to_record(row: DatasetORM) -> DatasetRecord:
         missing_summary=row.missing_summary or {},
         created_at=created_at_str,
         created_by=row.created_by,
+        workspace_id=row.workspace_id,
+        company_id=row.company_id,
+        brand_id=row.brand_id,
+        dataset_type=row.dataset_type,
+        model_type_code=row.model_type_code,
+        template_id=row.template_id,
     )
 
 
@@ -151,6 +157,13 @@ class DatasetPgRepository:
         file_path: str | Path,
         dataset_name: str,
         profile: DatasetProfile,
+        *,
+        workspace_id: str | None = None,
+        company_id: str | None = None,
+        brand_id: str | None = None,
+        dataset_type: str | None = None,
+        model_type_code: str | None = None,
+        template_id: str | None = None,
     ) -> DatasetRecord:
         """Register a CSV file in the PostgreSQL ``datasets`` table.
 
@@ -184,6 +197,12 @@ class DatasetPgRepository:
                 schema_json=profile.schema_json,
                 missing_summary=profile.missing_summary,
                 created_by="local_user",
+                workspace_id=workspace_id,
+                company_id=company_id,
+                brand_id=brand_id,
+                dataset_type=dataset_type,
+                model_type_code=model_type_code,
+                template_id=template_id,
                 # created_at is set by server_default (TimestampMixin)
             )
             session.add(row)
@@ -212,6 +231,12 @@ class DatasetPgRepository:
                 missing_summary=row.missing_summary or {},
                 created_at=now_kst,
                 created_by=row.created_by,
+                workspace_id=workspace_id,
+                company_id=company_id,
+                brand_id=brand_id,
+                dataset_type=dataset_type,
+                model_type_code=model_type_code,
+                template_id=template_id,
             )
             return result
 

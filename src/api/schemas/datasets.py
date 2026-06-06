@@ -20,6 +20,13 @@ class DatasetListItemResponse(BaseModel):
     row_count: int
     column_count: int
     created_at: str
+    # Phase 6-G: optional workspace context fields (None for pre-6G datasets)
+    workspace_id: str | None = None
+    company_id: str | None = None
+    brand_id: str | None = None
+    dataset_type: str | None = None
+    model_type_code: str | None = None
+    template_id: str | None = None
 
 
 # Pydantic v2 compat: "schema_json" was a v1 classmethod on BaseModel; the
@@ -42,6 +49,13 @@ with warnings.catch_warnings():
         missing_summary: dict[str, float]
         created_at: str
         created_by: str
+        # Phase 6-G: optional workspace context fields (None for pre-6G datasets)
+        workspace_id: str | None = None
+        company_id: str | None = None
+        brand_id: str | None = None
+        dataset_type: str | None = None
+        model_type_code: str | None = None
+        template_id: str | None = None
 
 
 class DatasetPreviewResponse(BaseModel):

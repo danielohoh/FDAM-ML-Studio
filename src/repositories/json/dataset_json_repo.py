@@ -41,9 +41,26 @@ class DatasetJsonRepository:
         file_path: str | Path,
         dataset_name: str,
         profile: DatasetProfile,
+        *,
+        workspace_id: str | None = None,
+        company_id: str | None = None,
+        brand_id: str | None = None,
+        dataset_type: str | None = None,
+        model_type_code: str | None = None,
+        template_id: str | None = None,
     ) -> DatasetRecord:
         """Delegate to :func:`~src.datasets.registry.register_dataset`."""
-        return register_dataset(file_path, dataset_name, profile)
+        return register_dataset(
+            file_path,
+            dataset_name,
+            profile,
+            workspace_id=workspace_id,
+            company_id=company_id,
+            brand_id=brand_id,
+            dataset_type=dataset_type,
+            model_type_code=model_type_code,
+            template_id=template_id,
+        )
 
     def get_by_id(self, dataset_id: str) -> DatasetRecord | None:
         """Delegate to :func:`~src.datasets.registry.get_dataset_by_id`."""
