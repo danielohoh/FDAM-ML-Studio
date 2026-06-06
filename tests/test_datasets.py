@@ -32,6 +32,7 @@ SAMPLES_DIR = Path("data/samples")
 CLASSIFICATION_CSV = SAMPLES_DIR / "sample_classification.csv"
 REGRESSION_CSV = SAMPLES_DIR / "sample_regression.csv"
 ANOMALY_CSV = SAMPLES_DIR / "sample_anomaly.csv"
+PROCUREMENT_RISK_CSV = SAMPLES_DIR / "sample_procurement_risk.csv"
 
 
 @pytest.fixture(autouse=True)
@@ -287,3 +288,120 @@ def test_list_datasets_after_register(isolated_registry):
     datasets = list_datasets()
     assert len(datasets) == 1
     assert datasets[0].dataset_name == "clf_test"
+
+
+# ─── Phase 6-H: Procurement Risk sample tests ────────────────────────────
+
+
+def test_load_csv_procurement_risk_sample():
+    """Phase 6-H sample loads with the expected shape and all required columns."""
+    df = load_csv(PROCUREMENT_RISK_CSV)
+    assert isinstance(df, pd.DataFrame)
+    assert len(df) == 500, f"Expected 500 rows, got {len(df)}"
+
+    # Check all 21 required columns exist
+    required_cols = [
+        "company_id", "brand_id", "store_id", "base_month",
+        "pos_sales_amount", "logistics_purchase_amount",
+        "purchase_to_sales_ratio", "purchase_ratio_vs_brand_avg",
+        "required_item_missing_count", "main_item_purchase_qty",
+        "main_item_sales_ratio", "pos_sales_growth_rate",
+        "purchase_growth_rate", "menu_sales_count",
+        "expected_purchase_qty", "purchase_gap_rate",
+        "qscv_score", "cs_count", "region", "store_type",
+        "procurement_risk_label",
+    ]
+    for col in required_cols:
+        assert col in df.columns, f"Missing column: {col}"
+
+
+def test_procurement_risk_label_distribution():
+    """Phase 6-H: label distribution is realistic (10-25% positive rate)."""
+    df = load_csv(PROCUREMENT_RISK_CSV)
+    pos_rate = df["procurement_risk_label"].mean()
+    assert 0.10 <= pos_rate <= 0.25, (
+        f"Positive rate {pos_rate:.1%} is outside expected 10-25% range. "
+        "Check generate_samples.py risk population logic."
+    )
+
+
+def test_procurement_risk_bom_encoding():
+    """Phase 6-H: sample_procurement_risk.csv uses UTF-8 BOM encoding."""
+    bom = PROCUREMENT_RISK_CSV.read_bytes()[:3]
+    assert bom == b"\xef\xbb\xbf", (
+        "sample_procurement_risk.csv must use UTF-8 BOM (utf-8-sig) "
+        "so Excel displays Korean text correctly."
+    )
+
+
+def test_procurement_risk_feature_ranges():
+    """Phase 6-H: key numeric features are within expected business ranges."""
+    df = load_csv(PROCUREMENT_RISK_CSV)
+
+    # purchase_to_sales_ratio: should be between 0.05 and 0.70 for all stores
+    ratio = df["purchase_to_sales_ratio"].dropna()
+    assert ratio.min() >= 0.05, f"purchase_to_sales_ratio too low: {ratio.min()}"
+    assert ratio.max() <= 0.70, f"purchase_to_sales_ratio too high: {ratio.max()}"
+
+    # required_item_missing_count: 0-5 range
+    missing = df["required_item_missing_count"].dropna()
+    assert missing.min() >= 0
+    assert missing.max() <= 5
+
+    # purchase_gap_rate: should be within -1.0 to +1.0
+    gap = df["purchase_gap_rate"].dropna()
+    assert gap.min() >= -1.0
+    assert gap.max() <= 1.0
+
+
+def test_procurement_risk_risk_stores_lower_ratio():
+    """Phase 6-H: risk stores (label=1) have significantly lower purchase ratios."""
+    df = load_csv(PROCUREMENT_RISK_CSV)
+    df_clean = df.dropna(subset=["purchase_to_sales_ratio"])
+    risk = df_clean[df_clean["procurement_risk_label"] == 1]["purchase_to_sales_ratio"]
+    normal = df_clean[df_clean["procurement_risk_label"] == 0]["purchase_to_sales_ratio"]
+    assert risk.mean() < normal.mean(), (
+        "Risk stores should have lower purchase_to_sales_ratio than normal stores. "
+        "This signals off-channel procurement patterns."
+    )
+
+
+def test_procurement_risk_upload_via_api(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Phase 6-H: sample_procurement_risk.csv can be uploaded via the dataset API."""
+    import io
+
+    from fastapi.testclient import TestClient
+
+    from src.api.main import create_app
+
+    # Set up isolated environment (mirrors test_api_datasets.isolated_env)
+    data_dir = tmp_path / "data"
+    metadata_dir = tmp_path / "metadata"
+    (data_dir / "uploads").mkdir(parents=True)
+    metadata_dir.mkdir()
+    (metadata_dir / "datasets.json").write_text("[]", encoding="utf-8")
+    monkeypatch.setenv("DATA_DIR", str(data_dir))
+    monkeypatch.setenv("METADATA_DIR", str(metadata_dir))
+    get_settings.cache_clear()
+
+    test_client = TestClient(create_app())
+    csv_bytes = PROCUREMENT_RISK_CSV.read_bytes()
+    r = test_client.post(
+        "/datasets/upload",
+        files={"file": ("sample_procurement_risk.csv", io.BytesIO(csv_bytes), "text/csv")},
+        data={
+            "dataset_name": "procurement_risk_poc",
+            "task": "classification",
+            "target": "procurement_risk_label",
+            "template_id": "procurement_risk_template",
+        },
+    )
+    assert r.status_code == 201, f"Upload failed: {r.status_code} - {r.text[:200]}"
+    body = r.json()
+    assert body["success"] is True
+    data = body["data"]
+    assert data["dataset_name"] == "procurement_risk_poc"
+    assert data["row_count"] == 500
+    assert data.get("template_id") == "procurement_risk_template"
