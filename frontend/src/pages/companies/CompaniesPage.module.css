@@ -1,0 +1,92 @@
+.page { display: flex; flex-direction: column; gap: var(--space-5); }
+.pageHeader { margin-bottom: var(--space-2); }
+.pageTitle { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); color: var(--color-gray-900); }
+.pageSubtitle { font-size: var(--font-size-sm); color: var(--color-gray-500); margin-top: 4px; line-height: var(--line-height-normal); }
+
+/* Layout: main + side */
+.layout { display: grid; grid-template-columns: 1fr 320px; gap: var(--space-5); align-items: start; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+.mainCol { display: flex; flex-direction: column; gap: var(--space-5); }
+.sideCol { position: sticky; top: var(--space-4); }
+
+/* Section */
+.section {
+  display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-4); background: var(--color-surface);
+  border: 1px solid var(--color-border); border-radius: var(--radius-md);
+}
+.sectionHeader { display: flex; justify-content: space-between; align-items: center; }
+.sectionTitle { font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); color: var(--color-gray-900); }
+.hint { font-size: var(--font-size-xs); color: var(--color-gray-400); line-height: var(--line-height-normal); }
+
+.addBtn {
+  padding: 4px 10px; font-size: var(--font-size-xs); background: var(--color-primary);
+  color: #fff; border-radius: var(--radius-sm); font-weight: var(--font-weight-semibold);
+  cursor: pointer; white-space: nowrap; transition: background 0.12s ease;
+}
+.addBtn:hover { background: var(--color-primary-hover); }
+
+/* Mini inline create form */
+.miniForm { border-left: 3px solid var(--color-primary); }
+.formRow { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.input {
+  height: 34px; padding: 0 var(--space-2); border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm); font: inherit; font-size: var(--font-size-xs);
+  color: var(--color-gray-900); background: var(--color-surface); outline: none;
+  flex: 1; min-width: 100px; transition: border-color 0.15s ease;
+}
+.input:focus { border-color: var(--color-primary); }
+.miniSubmit {
+  padding: 0 var(--space-3); height: 34px; background: var(--color-primary); color: #fff;
+  border-radius: var(--radius-sm); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold);
+  cursor: pointer; white-space: nowrap;
+}
+.miniSubmit:disabled { opacity: 0.5; cursor: not-allowed; }
+.errorMsg { font-size: 11px; color: var(--color-danger); margin-top: var(--space-1); }
+
+/* Item list */
+.itemList { display: flex; flex-direction: column; gap: 2px; }
+.itemRow {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm);
+  cursor: pointer; transition: background 0.1s ease;
+}
+.itemRow:hover { background: var(--color-gray-50); }
+.itemRowActive { background: var(--color-primary-light); }
+.itemRowActive:hover { background: var(--color-primary-light); }
+
+.itemInfo { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; flex: 1; min-width: 0; }
+.itemId {
+  font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+  font-size: 11px; color: var(--color-gray-400);
+}
+.itemName { font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); color: var(--color-gray-800); }
+.itemTag {
+  font-size: 11px; padding: 1px 6px; background: var(--color-gray-100);
+  color: var(--color-gray-500); border-radius: var(--radius-full);
+}
+.itemDesc { font-size: 11px; color: var(--color-gray-400); width: 100%; }
+
+/* Inline edit */
+.inlineEdit { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; flex: 1; }
+.inputSm {
+  height: 30px; padding: 0 var(--space-2); border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm); font: inherit; font-size: var(--font-size-xs);
+  color: var(--color-gray-900); outline: none; flex: 1; min-width: 80px;
+}
+.inputSm:focus { border-color: var(--color-primary); }
+
+.editBtnSm {
+  padding: 2px 8px; font-size: 11px; background: var(--color-gray-100);
+  color: var(--color-gray-500); border-radius: var(--radius-sm); cursor: pointer;
+  flex-shrink: 0;
+}
+.editBtnSm:hover { background: var(--color-gray-200); }
+.saveBtnSm {
+  padding: 2px 8px; font-size: 11px; background: var(--color-primary);
+  color: #fff; border-radius: var(--radius-sm); cursor: pointer;
+}
+.cancelBtnSm {
+  padding: 2px 8px; font-size: 11px; background: var(--color-gray-100);
+  color: var(--color-gray-500); border-radius: var(--radius-sm); cursor: pointer;
+}

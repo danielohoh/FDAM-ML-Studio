@@ -9,6 +9,9 @@ const TrainingPage   = lazy(() => import('@/pages/training/TrainingPage'))
 const ModelsPage     = lazy(() => import('@/pages/models/ModelsPage'))
 const PredictionsPage = lazy(() => import('@/pages/predictions/PredictionsPage'))
 const SettingsPage   = lazy(() => import('@/pages/settings/SettingsPage'))
+// Phase 6-E: Workspace + Company/Brand management
+const WorkspacePage  = lazy(() => import('@/pages/workspace/WorkspacePage'))
+const CompaniesPage  = lazy(() => import('@/pages/companies/CompaniesPage'))
 
 export function AppRouter() {
   return (
@@ -18,6 +21,8 @@ export function AppRouter() {
           <Route element={<DashboardLayout />}>
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard"   element={<DashboardPage />} />
+            <Route path="workspace"   element={<WorkspacePage />} />
+            <Route path="companies"   element={<CompaniesPage />} />
             <Route path="datasets"    element={<DatasetsPage />} />
             <Route path="training"    element={<TrainingPage />} />
             <Route path="models"      element={<ModelsPage />} />

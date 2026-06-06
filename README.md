@@ -1265,7 +1265,7 @@ fdam-ml-studio/
 | **Phase 6-B** ✅ | DB 테이블 확장: 신규 8테이블 + 기존 4테이블 nullable 컬럼 추가 (Alembic 마이그레이션) |
 | **Phase 6-C** ✅ | Workspace / Company / Brand / ModelType API (CRUD) — 17 endpoints, 556 tests pass |
 | **Phase 6-D** ✅ | Feature Template API (CRUD + 항목/컬럼 매핑 관리 + auto-map) — 14 endpoints, 607 tests pass |
-| **Phase 6-E** 📋 | React Workspace / Company / Brand UI |
+| **Phase 6-E** ✅ | React Workspace / Company / Brand UI — WorkspaceSwitcher + 2 pages (/workspace, /companies) |
 | **Phase 6-F** 📋 | React Feature Template UI |
 | **Phase 6-G** 📋 | Dataset / Training / Model / Prediction에 Workspace 적용 (기존 API 호환 유지) |
 | **Phase 6-H** 📋 | 사입 예측 템플릿 PoC (브랜드별 필수 품목 기반) |

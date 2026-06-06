@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import { WorkspaceSwitcher } from '@/features/workspaces/ui/WorkspaceSwitcher'
 import styles from './Sidebar.module.css'
 
 interface NavItem {
@@ -9,6 +10,8 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/dashboard',   icon: '🏠', label: '대시보드' },
+  { to: '/workspace',   icon: '🏢', label: '워크스페이스' },
+  { to: '/companies',   icon: '🏭', label: '고객사/브랜드' },
   { to: '/datasets',    icon: '📁', label: '데이터셋' },
   { to: '/training',    icon: '🔧', label: '학습' },
   { to: '/models',      icon: '🤖', label: '모델' },
@@ -23,6 +26,8 @@ export function Sidebar() {
         <span className={styles.logoIcon}>🧠</span>
         <span className={styles.logoText}>FDAM ML Studio</span>
       </div>
+
+      <WorkspaceSwitcher />
 
       <nav className={styles.nav}>
         {NAV_ITEMS.map(({ to, icon, label }) => (
@@ -40,7 +45,7 @@ export function Sidebar() {
       </nav>
 
       <div className={styles.footer}>
-        <span className={styles.version}>v0.1.0 · Phase 3-F</span>
+        <span className={styles.version}>v0.1.0 · Phase 6-E</span>
       </div>
     </aside>
   )
