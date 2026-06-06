@@ -1944,3 +1944,94 @@ Phase 6-D에서 만든 14개 백엔드 API를 그대로 사용하며, 기존 화
 - 사입 예측 PoC (브랜드별 필수 품목 기반)
 - 브랜드 필수 품목(brand_required_items)을 활용한 사입 예측 파이프라인
 - FDAM Spring 서비스 연동 준비
+
+---
+
+## Phase 6-H 구현 노트 (완료)
+
+### 개요
+
+브랜드별 필수 품목 기반 **사입 의심 패턴 탐지** PoC를 구현했다.
+기존 Dataset / Training / Model / Prediction 흐름을 그대로 활용하며,
+Feature Template과 Workspace 구조로 브랜드별 모델 관리 가능성을 시연한다.
+
+> **중요**: 모든 예측 결과는 "사입 확정"이 아닌 "본사 물류 구매 점검 필요 신호"다.
+
+### 생성된 파일 목록
+
+| 파일 | 설명 |
+|------|------|
+| `data/samples/sample_procurement_risk.csv` | 사입 의심 탐지 샘플 데이터 (500행 × 21컬럼, ~14% 양성) |
+| `data/samples/generate_samples.py` | `generate_procurement_risk()` 함수 추가 |
+| `data/fixtures/procurement_risk_template.json` | Feature Template + Feature Items + Brand Required Items 픽스처 |
+| `scripts/setup_poc_fixtures.py` | API를 통한 Feature Template/Items 생성 스크립트 |
+| `docs/procurement_risk_poc.md` | PoC 전체 가이드 문서 (목적, 컬럼 설명, 학습/예측 방법, 해석 기준) |
+
+### 수정된 파일 목록
+
+| 파일 | 수정 내용 |
+|------|-----------|
+| `tests/test_datasets.py` | Phase 6-H 샘플 CSV 테스트 5개 추가 |
+| `README.md` | Phase 6-H 완료 표시, PoC 사용법 섹션 추가 |
+| `docs/workspace_feature_template_plan.md` | Phase 6-H 구현 노트 추가 |
+
+### 샘플 데이터 특성
+
+- **행 수**: 500행 (UTF-8 BOM 인코딩)
+- **컬럼 수**: 21개
+- **양성(사입 의심) 비율**: ~14% (70행)
+- **레이블 생성 방식**: 두 집단 생성 (정상 87% + 의심 13%), 의심 집단에서 90% label=1 부여
+- **의심 신호**: purchase_to_sales_ratio < 0.20, required_item_missing_count >= 2, purchase_gap_rate < -0.35
+
+### Feature Template 구성
+
+```
+template_id:      procurement_risk_template
+template_name:    사입 의심 패턴 탐지 템플릿
+model_type_code:  procurement_risk
+task:             classification
+target_column:    procurement_risk_label
+scope_type:       brand
+```
+
+**필수 변수 7개**: pos_sales_amount, logistics_purchase_amount, purchase_to_sales_ratio,
+purchase_ratio_vs_brand_avg, required_item_missing_count, expected_purchase_qty, purchase_gap_rate
+
+**선택 변수 9개**: main_item_purchase_qty, main_item_sales_ratio, pos_sales_growth_rate,
+purchase_growth_rate, menu_sales_count, qscv_score, cs_count, region, store_type
+
+### 브랜드 필수 품목 (치킨 브랜드 B001_A브랜드 기준)
+
+| 품목 | 역할 | 필수 여부 |
+|------|------|-----------|
+| 닭고기 (CHKN-001) | 주재료 | ✅ 필수 |
+| 튀김유 (OIL-001) | 주재료 | ✅ 필수 |
+| 치킨무 (SIDE-001) | 부재료 | ✅ 필수 |
+| 포장박스 (PKG-001) | 포장재 | ✅ 필수 |
+| 시그니처 소스 (SAUCE-001) | 소스 | ✅ 필수 |
+| 콜라(브랜드) (SIDE-002) | 음료 | 선택 |
+
+### 테스트 결과
+
+| 테스트 | 결과 |
+|--------|------|
+| `test_load_csv_procurement_risk_sample` | ✅ |
+| `test_procurement_risk_label_distribution` | ✅ (양성 14%) |
+| `test_procurement_risk_bom_encoding` | ✅ |
+| `test_procurement_risk_feature_ranges` | ✅ |
+| `test_procurement_risk_risk_stores_lower_ratio` | ✅ |
+| `test_procurement_risk_upload_via_api` | ✅ |
+
+### 표현 원칙
+
+| 금지 표현 | 권장 표현 |
+|-----------|-----------|
+| 사입 확정 | 사입 의심 패턴 |
+| 사입 적발 | 본사 물류 구매 점검 필요 |
+| 불법 사입 | 비정상 구매 패턴 가능성 |
+
+### Phase 6-I에서 할 일
+
+- FDAM Spring 서비스 연동 설계
+- FDAM ML Studio 모델을 Spring 서비스에서 호출하는 구조 구현
+- REST API 인터페이스 및 인증 방식 설계

@@ -6,7 +6,7 @@ FDAM ML Studio is a general-purpose ML model builder for FDAM developers and dat
 
 ## Status
 
-**Phase 6-G complete** — Workspace / Company / Brand / ModelType / FeatureTemplate context selectively connected to Dataset upload, Training job creation, and Model saving. Dataset upload form accepts optional workspace_id/template_id context. Training form adds Feature Template selector with auto-fill (task/target/feature items). Dataset cards show context badges. Phase 6-F added React Feature Template UI. Phase 6-E added Workspace/Company/Brand React UI. Phase 6-D added 14 Feature Template API endpoints. 621 tests pass. See `docs/spec.md` for the full roadmap.
+**Phase 6-H complete** — 사입 의심 패턴 탐지 PoC: `sample_procurement_risk.csv` (500행, 21컬럼, ~14% 양성), Feature Template (`procurement_risk_template`), PoC 픽스처 설정 스크립트 (`scripts/setup_poc_fixtures.py`), 문서 (`docs/procurement_risk_poc.md`) 생성. Phase 6-G는 Workspace/Template 컨텍스트를 Dataset/Training/Model에 선택적 연결. See `docs/workspace_feature_template_plan.md` for the full roadmap.
 
 ## Prerequisites
 
@@ -961,6 +961,46 @@ frontend/src/
 | `/settings` | 설정 (API URL, API Key, 연결 테스트) | ✅ Phase 3-F |
 | `/feature-templates` | 변수 템플릿 관리 (템플릿 CRUD, 변수 항목, 컬럼 매핑, 자동 매핑) | ✅ Phase 6-F |
 
+### 사입 의심 패턴 탐지 PoC 사용법 (Phase 6-H)
+
+```bash
+# 1. 서버 실행
+uvicorn src.api.main:app --reload
+
+# 2. Feature Template + 픽스처 설정
+python scripts/setup_poc_fixtures.py
+
+# 3. 샘플 데이터 업로드 (React UI 또는 curl)
+curl -X POST http://localhost:8000/datasets/upload \
+  -F "file=@data/samples/sample_procurement_risk.csv" \
+  -F "dataset_name=procurement_risk_sample" \
+  -F "task=classification" \
+  -F "target=procurement_risk_label" \
+  -F "template_id=procurement_risk_template"
+
+# 4. 학습 실행
+curl -X POST http://localhost:8000/training/jobs \
+  -H "Content-Type: application/json" \
+  -d '{
+    "dataset_id": "ds_YYYYMMDD_NNNN",
+    "model_name": "procurement_risk_detector",
+    "task": "classification",
+    "target": "procurement_risk_label",
+    "promote": true,
+    "template_id": "procurement_risk_template"
+  }'
+
+# 5. 단건 예측
+curl -X POST http://localhost:8000/predict/procurement_risk_detector \
+  -H "Content-Type: application/json" \
+  -d '{"input_data": {"pos_sales_amount": 80000000, "logistics_purchase_amount": 12000000, ...}}'
+# prediction=0: 정상 구매 패턴
+# prediction=1: 본사 물류 구매 점검 필요 (사입 의심 신호)
+```
+
+> **주의**: 예측값 1은 "사입 확정"이 아닙니다. "본사 물류 구매 점검 필요" 신호입니다.
+> 상세 가이드는 `docs/procurement_risk_poc.md`를 참조하세요.
+
 ### CLI overview
 
 ```bash
@@ -1269,7 +1309,7 @@ fdam-ml-studio/
 | **Phase 6-E** ✅ | React Workspace / Company / Brand UI — WorkspaceSwitcher + 2 pages (/workspace, /companies) |
 | **Phase 6-F** ✅ | React Feature Template UI — /feature-templates, Feature Items CRUD, Column Mappings CRUD, Auto-map |
 | **Phase 6-G** ✅ | Workspace/Company/Brand/Template 컨텍스트를 Dataset/Training/Model에 선택적 연결 (기존 API 완전 호환) |
-| **Phase 6-H** 📋 | 사입 예측 템플릿 PoC (브랜드별 필수 품목 기반) |
+| **Phase 6-H** ✅ | 사입 의심 패턴 탐지 PoC — 샘플 데이터, Feature Template, 픽스처 스크립트, PoC 문서 |
 | **Phase 6-I** 📋 | FDAM Spring 서비스 연동 + AI dashboard |
 
 Refer to `docs/spec.md` for the authoritative specification.
