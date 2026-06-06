@@ -1,0 +1,194 @@
+{
+  "_comment": "Phase 6-H: 사입 의심 패턴 탐지 Feature Template fixture",
+  "_note": "이 파일은 setup_poc_fixtures.py 스크립트가 API를 통해 생성하는 Feature Template의 명세입니다.",
+
+  "feature_template": {
+    "template_id": "procurement_risk_template",
+    "template_name": "사입 의심 패턴 탐지 템플릿",
+    "model_type_code": "procurement_risk",
+    "task": "classification",
+    "target_column": "procurement_risk_label",
+    "scope_type": "brand",
+    "description": "브랜드별 필수 품목 기반 사입 의심 패턴 탐지 모델 템플릿. prediction=1은 '본사 물류 구매 점검 필요' 신호이며 '사입 확정'이 아닙니다."
+  },
+
+  "feature_items": [
+    {
+      "feature_name": "pos_sales_amount",
+      "feature_group": "sales",
+      "feature_type": "numeric",
+      "required_yn": true,
+      "description": "POS 월 매출액 (원). 가맹점 포스 시스템에서 집계된 실제 매출액.",
+      "sort_order": 1
+    },
+    {
+      "feature_name": "logistics_purchase_amount",
+      "feature_group": "purchase",
+      "feature_type": "numeric",
+      "required_yn": true,
+      "description": "본사 물류 시스템을 통한 월 구매액 (원). 이 값이 비정상적으로 낮으면 외부 조달 의심.",
+      "sort_order": 2
+    },
+    {
+      "feature_name": "purchase_to_sales_ratio",
+      "feature_group": "purchase",
+      "feature_type": "numeric",
+      "required_yn": true,
+      "description": "구매액 / 매출액 비율. 정상 가맹점은 0.30~0.48 범위. 0.20 이하이면 외부 조달 의심.",
+      "sort_order": 3
+    },
+    {
+      "feature_name": "purchase_ratio_vs_brand_avg",
+      "feature_group": "purchase",
+      "feature_type": "numeric",
+      "required_yn": true,
+      "description": "브랜드 평균 구매 비율 대비 해당 가맹점의 구매 비율. 1.0 = 브랜드 평균과 동일.",
+      "sort_order": 4
+    },
+    {
+      "feature_name": "required_item_missing_count",
+      "feature_group": "purchase",
+      "feature_type": "numeric",
+      "required_yn": true,
+      "description": "브랜드 필수 품목 중 해당 월에 구매하지 않은 품목 수 (0~5). 2 이상이면 의심 신호.",
+      "sort_order": 5
+    },
+    {
+      "feature_name": "expected_purchase_qty",
+      "feature_group": "purchase",
+      "feature_type": "numeric",
+      "required_yn": true,
+      "description": "POS 매출 기반으로 역산한 예상 구매량 (원). 실제 구매액과의 괴리를 측정하는 기준값.",
+      "sort_order": 6
+    },
+    {
+      "feature_name": "purchase_gap_rate",
+      "feature_group": "purchase",
+      "feature_type": "numeric",
+      "required_yn": true,
+      "description": "(실제구매 - 예상구매) / 예상구매. 음수 값이 클수록 예상보다 적게 구매한 것. -0.35 이하면 의심.",
+      "sort_order": 7
+    },
+    {
+      "feature_name": "main_item_purchase_qty",
+      "feature_group": "purchase",
+      "feature_type": "numeric",
+      "required_yn": false,
+      "description": "주요 품목 (닭고기) 구매량 (박스). 정상 가맹점은 월 100~300 박스.",
+      "sort_order": 8
+    },
+    {
+      "feature_name": "main_item_sales_ratio",
+      "feature_group": "sales",
+      "feature_type": "numeric",
+      "required_yn": false,
+      "description": "주요 메뉴 (치킨) 판매 비율. 정상은 0.55~0.85. 낮으면 치킨 외 다른 메뉴 비중이 높거나 판매 데이터 불일치.",
+      "sort_order": 9
+    },
+    {
+      "feature_name": "pos_sales_growth_rate",
+      "feature_group": "sales",
+      "feature_type": "numeric",
+      "required_yn": false,
+      "description": "전월 대비 POS 매출 성장률. 매출은 증가했는데 구매는 감소하는 패턴이 의심 신호.",
+      "sort_order": 10
+    },
+    {
+      "feature_name": "purchase_growth_rate",
+      "feature_group": "purchase",
+      "feature_type": "numeric",
+      "required_yn": false,
+      "description": "전월 대비 본사 물류 구매 성장률. 매출 성장률과 함께 분석해야 함.",
+      "sort_order": 11
+    },
+    {
+      "feature_name": "menu_sales_count",
+      "feature_group": "sales",
+      "feature_type": "numeric",
+      "required_yn": false,
+      "description": "월 메뉴 판매 건수 (POS 기준). 판매량과 구매량의 일관성을 검증하는데 사용.",
+      "sort_order": 12
+    },
+    {
+      "feature_name": "qscv_score",
+      "feature_group": "quality",
+      "feature_type": "numeric",
+      "required_yn": false,
+      "description": "QSCV (품질/서비스/청결/가치) 종합 점수 (0-100). 구매 이상과 품질 문제의 연관성 분석용.",
+      "sort_order": 13
+    },
+    {
+      "feature_name": "cs_count",
+      "feature_group": "quality",
+      "feature_type": "numeric",
+      "required_yn": false,
+      "description": "CS 건수 (고객 불만 접수). 외부 조달 재료 품질 문제 시 CS 증가 경향.",
+      "sort_order": 14
+    },
+    {
+      "feature_name": "region",
+      "feature_group": "store_profile",
+      "feature_type": "categorical",
+      "required_yn": false,
+      "description": "가맹점 소재 지역. 지역별 구매 패턴 차이 보정용.",
+      "sort_order": 15
+    },
+    {
+      "feature_name": "store_type",
+      "feature_group": "store_profile",
+      "feature_type": "categorical",
+      "required_yn": false,
+      "description": "매장 유형 (직영/가맹/특수). 유형별로 허용 구매 채널이 다를 수 있음.",
+      "sort_order": 16
+    }
+  ],
+
+  "brand_required_items": {
+    "company_id": "C001_치킨본사A",
+    "brand_id": "B001_A브랜드",
+    "items": [
+      {
+        "item_code": "CHKN-001",
+        "item_name": "닭고기",
+        "item_role": "main_ingredient",
+        "required_yn": true,
+        "unit": "kg"
+      },
+      {
+        "item_code": "OIL-001",
+        "item_name": "튀김유",
+        "item_role": "main_ingredient",
+        "required_yn": true,
+        "unit": "L"
+      },
+      {
+        "item_code": "SIDE-001",
+        "item_name": "치킨무",
+        "item_role": "sub_ingredient",
+        "required_yn": true,
+        "unit": "kg"
+      },
+      {
+        "item_code": "PKG-001",
+        "item_name": "포장박스",
+        "item_role": "packaging",
+        "required_yn": true,
+        "unit": "box"
+      },
+      {
+        "item_code": "SAUCE-001",
+        "item_name": "시그니처 소스",
+        "item_role": "sauce",
+        "required_yn": true,
+        "unit": "kg"
+      },
+      {
+        "item_code": "SIDE-002",
+        "item_name": "콜라(브랜드)",
+        "item_role": "beverage",
+        "required_yn": false,
+        "unit": "box"
+      }
+    ]
+  }
+}
