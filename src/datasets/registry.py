@@ -23,7 +23,7 @@ from __future__ import annotations
 import hashlib
 import json
 from contextlib import suppress
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -53,6 +53,14 @@ class DatasetRecord:
     missing_summary: dict[str, float]
     created_at: str           # ISO 8601 with KST offset
     created_by: str           # "local_user"
+    # Phase 6-G: optional workspace / company / brand context (all default None
+    # for backward compat with existing JSON files that pre-date Phase 6-G).
+    workspace_id: str | None = field(default=None)
+    company_id: str | None = field(default=None)
+    brand_id: str | None = field(default=None)
+    dataset_type: str | None = field(default=None)
+    model_type_code: str | None = field(default=None)
+    template_id: str | None = field(default=None)
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────
@@ -102,6 +110,13 @@ def register_dataset(
     file_path: str | Path,
     dataset_name: str,
     profile: DatasetProfile,
+    *,
+    workspace_id: str | None = None,
+    company_id: str | None = None,
+    brand_id: str | None = None,
+    dataset_type: str | None = None,
+    model_type_code: str | None = None,
+    template_id: str | None = None,
 ) -> DatasetRecord:
     """Register a CSV file in the Dataset Registry.
 
@@ -113,6 +128,12 @@ def register_dataset(
             stored as ``source_path``).
         dataset_name: Human-readable name for the dataset.
         profile: Pre-computed :class:`~src.datasets.profiler.DatasetProfile`.
+        workspace_id: Optional workspace context (Phase 6-G).
+        company_id: Optional company context (Phase 6-G).
+        brand_id: Optional brand context (Phase 6-G).
+        dataset_type: Optional semantic category (Phase 6-G).
+        model_type_code: Optional model type reference (Phase 6-G).
+        template_id: Optional feature template reference (Phase 6-G).
 
     Returns:
         The newly created or existing :class:`DatasetRecord`.
@@ -144,6 +165,12 @@ def register_dataset(
         missing_summary=profile.missing_summary,
         created_at=now_kst,
         created_by="local_user",
+        workspace_id=workspace_id,
+        company_id=company_id,
+        brand_id=brand_id,
+        dataset_type=dataset_type,
+        model_type_code=model_type_code,
+        template_id=template_id,
     )
 
     raw_records.append(asdict(record))

@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import json
 from contextlib import suppress
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -63,6 +63,13 @@ class TrainingJobRecord:
     result_model_name: str | None
     result_version: str | None
     metrics_summary: dict | None
+    # Phase 6-G: optional workspace / company / brand context (all default None
+    # for backward compat with existing JSON files that pre-date Phase 6-G).
+    workspace_id: str | None = field(default=None)
+    company_id: str | None = field(default=None)
+    brand_id: str | None = field(default=None)
+    model_type_code: str | None = field(default=None)
+    template_id: str | None = field(default=None)
 
 
 # ─── Helpers ─────────────────────────────────────────────────────────────
@@ -110,6 +117,11 @@ def create_job(
     primary_metric: str | None,
     threshold: float,
     promote: bool,
+    workspace_id: str | None = None,
+    company_id: str | None = None,
+    brand_id: str | None = None,
+    model_type_code: str | None = None,
+    template_id: str | None = None,
 ) -> TrainingJobRecord:
     """Create a new :class:`TrainingJobRecord` with status=pending and persist it.
 
@@ -125,6 +137,11 @@ def create_job(
             to fall back to the task default.
         threshold: Classification threshold (ignored for non-classification).
         promote: Whether to promote the best model to production on success.
+        workspace_id: Optional workspace context (Phase 6-G).
+        company_id: Optional company context (Phase 6-G).
+        brand_id: Optional brand context (Phase 6-G).
+        model_type_code: Optional model type reference (Phase 6-G).
+        template_id: Optional feature template reference (Phase 6-G).
 
     Returns:
         The newly created :class:`TrainingJobRecord`.
@@ -151,6 +168,11 @@ def create_job(
         result_model_name=None,
         result_version=None,
         metrics_summary=None,
+        workspace_id=workspace_id,
+        company_id=company_id,
+        brand_id=brand_id,
+        model_type_code=model_type_code,
+        template_id=template_id,
     )
 
     raw_records.append(asdict(record))

@@ -86,6 +86,12 @@ def save_model(
     random_state: int = DEFAULT_RANDOM_STATE,
     feature_names: list[str] | None = None,
     target_series: pd.Series | None = None,
+    workspace_id: str | None = None,
+    company_id: str | None = None,
+    brand_id: str | None = None,
+    model_type_code: str | None = None,
+    template_id: str | None = None,
+    dataset_id: str | None = None,
 ) -> ModelRecord:
     """Serialise a trained model and register it in the Model Registry.
 
@@ -188,6 +194,12 @@ def save_model(
         created_at=now_kst,
         metrics=metrics.metrics,
         feature_schema=feature_schema.to_dict(),
+        workspace_id=workspace_id,
+        company_id=company_id,
+        brand_id=brand_id,
+        model_type_code=model_type_code,
+        template_id=template_id,
+        dataset_id=dataset_id,
     )
     repo.save(record)
     return record

@@ -63,6 +63,14 @@ class ModelRecord:
     created_at: str
     metrics: dict = field(default_factory=dict)
     feature_schema: dict = field(default_factory=dict)
+    # Phase 6-G: optional workspace / company / brand context (all default None
+    # for backward compat with existing JSON files that pre-date Phase 6-G).
+    workspace_id: str | None = field(default=None)
+    company_id: str | None = field(default=None)
+    brand_id: str | None = field(default=None)
+    model_type_code: str | None = field(default=None)
+    template_id: str | None = field(default=None)
+    dataset_id: str | None = field(default=None)
 
 
 # ─── Storage helpers ─────────────────────────────────────────────────────
