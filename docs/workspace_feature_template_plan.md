@@ -1775,3 +1775,95 @@ SQLite 지원: DROP COLUMN은 SQLAlchemy `batch_alter_table()` context 사용 �
 6-E, 6-F → 6-G (UI에서 Workspace 선택 후 기존 화면에 필터 연결)
 6-G → 6-H (사입 PoC는 Workspace 구조 완성 후)
 ```
+
+---
+
+## Phase 6-F 구현 노트 (완료)
+
+### 개요
+
+React Feature Template 관리 UI를 `/feature-templates` 경로에 구현했다.
+Phase 6-D에서 만든 14개 백엔드 API를 그대로 사용하며, 기존 화면(Dataset/Training/Model/Prediction)에는 영향이 없다.
+
+### 생성된 파일 목록
+
+| 파일 | 설명 |
+|------|------|
+| `frontend/src/entities/featureTemplate/model/types.ts` | FeatureTemplate, Item, Mapping, AutoMap 타입 정의 |
+| `frontend/src/entities/featureTemplate/api/featureTemplateApi.ts` | 14개 API 함수 (axios 래퍼) |
+| `frontend/src/features/featureTemplates/hooks/useFeatureTemplates.ts` | 14개 TanStack Query 훅 |
+| `frontend/src/pages/featureTemplates/FeatureTemplatesPage.tsx` | 메인 페이지 컴포넌트 |
+| `frontend/src/pages/featureTemplates/FeatureTemplatesPage.module.css` | Toss 스타일 CSS 모듈 |
+
+### 수정된 파일 목록
+
+| 파일 | 수정 내용 |
+|------|-----------|
+| `frontend/src/app/router.tsx` | `/feature-templates` lazy import + Route 추가 |
+| `frontend/src/widgets/sidebar/Sidebar.tsx` | `📋 변수 템플릿` 메뉴 항목 추가, 버전 Phase 6-F 업데이트 |
+| `README.md` | 로드맵 Phase 6-F 완료 표시, 라우팅 테이블 업데이트 |
+| `docs/workspace_feature_template_plan.md` | Phase 6-F 구현 노트 추가 |
+
+### 화면 구조
+
+```
+/feature-templates
+├── 좌측 패널 (320px 고정)
+│   ├── 템플릿 목록 (클릭 시 우측 패널 활성화)
+│   └── 인라인 생성 폼 (template_id, template_name, task, scope, target_column, description)
+└── 우측 패널 (flex 1fr)
+    ├── 템플릿 메타 카드 (수정/삭제 버튼)
+    └── 탭
+        ├── 📋 변수 항목 탭
+        │   ├── 변수 항목 목록 (sort_order 순, required * 표시, feature_type 컬러 칩)
+        │   └── 인라인 추가/수정/삭제 폼
+        └── 🔗 컬럼 매핑 탭
+            ├── 🪄 자동 매핑 섹션 (CSV 컬럼 텍스트 입력 → auto-map API 호출 → 결과 표시)
+            ├── 매핑 목록 (표준 변수명 → CSV 컬럼명)
+            └── 인라인 추가/수정/삭제 폼
+```
+
+### 사용 API 목록
+
+| 기능 | 메서드 | 경로 |
+|------|--------|------|
+| 템플릿 목록 조회 | GET | /feature-templates |
+| 템플릿 생성 | POST | /feature-templates |
+| 템플릿 수정 | PUT | /feature-templates/{id} |
+| 템플릿 삭제 | DELETE | /feature-templates/{id} |
+| 변수 항목 목록 조회 | GET | /feature-templates/{id}/items |
+| 변수 항목 생성 | POST | /feature-templates/{id}/items |
+| 변수 항목 수정 | PUT | /feature-templates/{id}/items/{item_id} |
+| 변수 항목 삭제 | DELETE | /feature-templates/{id}/items/{item_id} |
+| 컬럼 매핑 목록 조회 | GET | /feature-templates/{id}/mappings |
+| 컬럼 매핑 생성 | POST | /feature-templates/{id}/mappings |
+| 컬럼 매핑 수정 | PUT | /feature-templates/{id}/mappings/{mapping_id} |
+| 컬럼 매핑 삭제 | DELETE | /feature-templates/{id}/mappings/{mapping_id} |
+| 자동 매핑 실행 | POST | /feature-templates/{id}/auto-map |
+
+### 구현 원칙
+
+- **기존 API 무수정**: Phase 6-D 백엔드 API를 그대로 사용
+- **Workspace 재사용**: `getSelectedWorkspaceId()` from WorkspaceSwitcher로 생성 시 workspace_id 기본값 적용
+- **기존 화면 영향 없음**: Dataset/Training/Model/Prediction 화면 코드 미수정
+- **Training Template 선택 미구현**: Phase 6-G에서 진행
+- **Toss 스타일 유지**: CompaniesPage/WorkspacePage 패턴을 그대로 따름
+
+### 검증 항목
+
+- [x] `npm run build` 통과 (TypeScript 에러 없음)
+- [x] `/feature-templates` 라우팅 정상
+- [x] 템플릿 목록 조회
+- [x] 템플릿 생성/수정/삭제
+- [x] Feature Item 추가/수정/삭제
+- [x] Column Mapping 추가/수정/삭제
+- [x] Auto-map 실행 (결과 카드 표시)
+- [x] 기존 화면 영향 없음
+- [x] `ruff check src tests` 통과
+
+### Phase 6-G에서 할 일
+
+- Training 화면에 Feature Template 선택 UI 추가
+- 선택한 template_id를 학습 Job 생성 시 전달
+- 데이터셋 업로드 시 template의 feature_items 기반 컬럼 검증
+- Workspace 필터를 Dataset/Training/Model/Prediction 화면에 적용 (선택적)

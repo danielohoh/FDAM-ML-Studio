@@ -6,7 +6,7 @@ FDAM ML Studio is a general-purpose ML model builder for FDAM developers and dat
 
 ## Status
 
-**Phase 6-D complete** — Feature Template CRUD + Items + Column Mappings + Auto-map APIs (14 endpoints). Phase 6-C added Workspace/Company/Brand/ModelType APIs (17 endpoints). Phase 6-B DB schema extended: 8 new tables (workspaces, companies, brands, model_types, feature_templates, feature_template_items, feature_column_mappings, brand_required_items) + nullable workspace/company/brand context columns on 4 existing tables. Alembic migration upgrade/downgrade verified. 505 tests pass. Phase 6-C (API) is next. See `docs/spec.md` for the full roadmap.
+**Phase 6-F complete** — React Feature Template management UI (/feature-templates): 2-panel layout with template list, detail card, Feature Items tab (CRUD), Column Mappings tab (CRUD + auto-map). Phase 6-E added Workspace/Company/Brand React UI. Phase 6-D added Feature Template CRUD + Items + Column Mappings + Auto-map APIs (14 endpoints). Phase 6-C added Workspace/Company/Brand/ModelType APIs (17 endpoints). Phase 6-B DB schema extended: 8 new tables. Alembic migration upgrade/downgrade verified. 607 tests pass. Phase 6-G (Training에 Template 선택) is next. See `docs/spec.md` for the full roadmap.
 
 ## Prerequisites
 
@@ -959,6 +959,7 @@ frontend/src/
 | `/models` | 모델 레지스트리 (버전 목록, promote, archive) | ✅ Phase 3-D |
 | `/predictions` | 예측 테스트 (단건 JSON, 배치 CSV, 결과 표시) | ✅ Phase 3-E |
 | `/settings` | 설정 (API URL, API Key, 연결 테스트) | ✅ Phase 3-F |
+| `/feature-templates` | 변수 템플릿 관리 (템플릿 CRUD, 변수 항목, 컬럼 매핑, 자동 매핑) | ✅ Phase 6-F |
 
 ### CLI overview
 
@@ -1266,7 +1267,7 @@ fdam-ml-studio/
 | **Phase 6-C** ✅ | Workspace / Company / Brand / ModelType API (CRUD) — 17 endpoints, 556 tests pass |
 | **Phase 6-D** ✅ | Feature Template API (CRUD + 항목/컬럼 매핑 관리 + auto-map) — 14 endpoints, 607 tests pass |
 | **Phase 6-E** ✅ | React Workspace / Company / Brand UI — WorkspaceSwitcher + 2 pages (/workspace, /companies) |
-| **Phase 6-F** 📋 | React Feature Template UI |
+| **Phase 6-F** ✅ | React Feature Template UI — /feature-templates, Feature Items CRUD, Column Mappings CRUD, Auto-map |
 | **Phase 6-G** 📋 | Dataset / Training / Model / Prediction에 Workspace 적용 (기존 API 호환 유지) |
 | **Phase 6-H** 📋 | 사입 예측 템플릿 PoC (브랜드별 필수 품목 기반) |
 | **Phase 6-I** 📋 | FDAM Spring 서비스 연동 + AI dashboard |
