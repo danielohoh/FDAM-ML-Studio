@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM model for the ``training_jobs`` table (Phase 4).
+"""SQLAlchemy ORM model for the ``training_jobs`` table (Phase 4 / Phase 6-B).
 
 Mirrors :class:`~src.jobs.job_registry.TrainingJobRecord`.
 The JSON backend is NOT replaced in Phase 4-A; both coexist.
@@ -115,12 +115,47 @@ class TrainingJobORM(TimestampMixin, Base):
         doc="Summary of best-model metrics: {primary_metric, primary_value, all_metrics, promoted}.",
     )
 
+    # ── Phase 6-B: Workspace / Company / Brand context (all nullable) ─────
+    workspace_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc=(
+            "Workspace this training job belongs to. "
+            "NULL for jobs created before Phase 6-B (treated as 'default')."
+        ),
+    )
+    company_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc="Company that initiated this training job. No FK — metadata separation.",
+    )
+    brand_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc="Brand this training job was created for. No FK — metadata separation.",
+    )
+    model_type_code: Mapped[str | None] = mapped_column(
+        String(100), nullable=True,
+        doc=(
+            "Business model type this job targets. "
+            "References model_types.model_type_code (no FK)."
+        ),
+    )
+    template_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc=(
+            "Feature template applied during training. "
+            "References feature_templates.template_id (no FK)."
+        ),
+    )
+
     # ── Indexes ───────────────────────────────────────────────────────────
     __table_args__ = (
         Index("ix_training_jobs_created_at", "created_at"),
         Index("ix_training_jobs_status", "status"),
         Index("ix_training_jobs_model_name", "model_name"),
         Index("ix_training_jobs_dataset_id", "dataset_id"),
+        # Phase 6-B: workspace / company / brand filter indexes
+        Index("ix_training_jobs_workspace_id", "workspace_id"),
+        Index("ix_training_jobs_company_brand", "company_id", "brand_id"),
+        Index("ix_training_jobs_model_type_code", "model_type_code"),
     )
 
     def __repr__(self) -> str:  # pragma: no cover

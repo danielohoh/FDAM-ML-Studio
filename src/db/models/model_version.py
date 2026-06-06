@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM model for the ``model_versions`` table (Phase 4).
+"""SQLAlchemy ORM model for the ``model_versions`` table (Phase 4 / Phase 6-B).
 
 Mirrors :class:`~src.registry.model_registry.ModelRecord`.
 The JSON backend is NOT replaced in Phase 4-A; both coexist.
@@ -92,6 +92,44 @@ class ModelVersionORM(TimestampMixin, Base):
         ),
     )
 
+    # ── Phase 6-B: Workspace / Company / Brand context (all nullable) ─────
+    workspace_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc=(
+            "Workspace this model version belongs to. "
+            "NULL for models created before Phase 6-B (treated as 'default')."
+        ),
+    )
+    company_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc="Company that trained this model. No FK — metadata separation.",
+    )
+    brand_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc="Brand this model was trained for. No FK — metadata separation.",
+    )
+    model_type_code: Mapped[str | None] = mapped_column(
+        String(100), nullable=True,
+        doc=(
+            "Business model type. "
+            "References model_types.model_type_code (no FK)."
+        ),
+    )
+    template_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc=(
+            "Feature template used during training. "
+            "References feature_templates.template_id (no FK)."
+        ),
+    )
+    dataset_id: Mapped[str | None] = mapped_column(
+        String(20), nullable=True,
+        doc=(
+            "Dataset used for training this model version. "
+            "References datasets.dataset_id (no FK — model versions outlive datasets)."
+        ),
+    )
+
     # ── Indexes and constraints ────────────────────────────────────────────
     __table_args__ = (
         # Composite natural key uniqueness
@@ -104,12 +142,20 @@ class ModelVersionORM(TimestampMixin, Base):
         Index("ix_model_versions_created_at", "created_at"),
         # Composite for promote_to_production (model_name + status filter)
         Index("ix_model_versions_name_status", "model_name", "status"),
-        # NOTE: The partial unique index "only one production per model_name"
-        # cannot be expressed in SQLAlchemy __table_args__ portably for SQLite.
-        # It is added explicitly in the Alembic migration for PostgreSQL:
+        # Phase 6-B: workspace / company / brand filter indexes
+        Index("ix_model_versions_workspace_id", "workspace_id"),
+        Index("ix_model_versions_company_brand_type", "company_id", "brand_id", "model_type_code"),
+        # NOTE: Partial unique index policy (Phase 6-B update):
+        # The original intent was a single-column index:
         #   CREATE UNIQUE INDEX uq_one_production_per_model
         #       ON model_versions (model_name) WHERE status = 'production';
-        # The business rule is also enforced in promote_to_production() logic.
+        # With Phase 6-B the production uniqueness scope expands to:
+        #   CREATE UNIQUE INDEX uq_production_per_brand
+        #       ON model_versions (company_id, brand_id, model_type_code, model_name)
+        #       WHERE status = 'production';
+        # Neither index can be expressed in SQLAlchemy __table_args__ portably
+        # for SQLite. Both are handled via conditional DDL in the Alembic migration.
+        # The business rule is enforced in promote_to_production() logic (code level).
     )
 
     def __repr__(self) -> str:  # pragma: no cover

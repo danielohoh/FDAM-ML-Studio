@@ -1,7 +1,7 @@
-"""SQLAlchemy ORM model for the ``datasets`` table (Phase 4).
+"""SQLAlchemy ORM model for the ``datasets`` table (Phase 4 / Phase 6-B).
 
 Mirrors :class:`~src.datasets.registry.DatasetRecord` (the JSON-backend dataclass).
-The JSON backend is NOT replaced by this model in Phase 4-A; both coexist.
+The JSON backend is NOT replaced by this model; both coexist.
 
 Table design rationale:
 - ``dataset_id``     VARCHAR(20) UNIQUE — business key, format ``ds_YYYYMMDD_NNNN``
@@ -9,6 +9,7 @@ Table design rationale:
 - ``schema_json``    JSON               — variable-width column schema dict
 - ``missing_summary`` JSON              — variable-width missing-value ratio dict
 - Surrogate ``id`` BIGINT PK for FK references and B-tree efficiency
+- Phase 6-B adds nullable workspace/company/brand/model_type context columns
 
 Verification::
 
@@ -94,10 +95,52 @@ class DatasetORM(TimestampMixin, Base):
         doc="Identifier of the user or process that registered the dataset.",
     )
 
+    # ── Phase 6-B: Workspace / Company / Brand context (all nullable) ─────
+    workspace_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc=(
+            "Workspace this dataset belongs to. "
+            "NULL for datasets created before Phase 6-B (treated as 'default')."
+        ),
+    )
+    company_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc="Company (headquarters) that owns this dataset. No FK — metadata separation.",
+    )
+    brand_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc="Brand that this dataset was collected for. No FK — metadata separation.",
+    )
+    dataset_type: Mapped[str | None] = mapped_column(
+        String(50), nullable=True,
+        doc=(
+            "Semantic dataset category. "
+            "Example: 'sales_daily', 'po_history', 'qscv_scores'."
+        ),
+    )
+    model_type_code: Mapped[str | None] = mapped_column(
+        String(100), nullable=True,
+        doc=(
+            "Model type this dataset was collected for. "
+            "References model_types.model_type_code (no FK)."
+        ),
+    )
+    template_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc=(
+            "Feature template used when preparing this dataset. "
+            "References feature_templates.template_id (no FK)."
+        ),
+    )
+
     # ── Supplementary indexes ─────────────────────────────────────────────
     __table_args__ = (
         Index("ix_datasets_created_at", "created_at"),
         Index("ix_datasets_dataset_name", "dataset_name"),
+        # Phase 6-B: workspace / company / brand filter indexes
+        Index("ix_datasets_workspace_id", "workspace_id"),
+        Index("ix_datasets_company_brand", "company_id", "brand_id"),
+        Index("ix_datasets_model_type_code", "model_type_code"),
     )
 
     def __repr__(self) -> str:  # pragma: no cover

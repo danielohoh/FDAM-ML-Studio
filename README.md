@@ -6,7 +6,7 @@ FDAM ML Studio is a general-purpose ML model builder for FDAM developers and dat
 
 ## Status
 
-**Phase 5-B complete** — Docker Compose hardening complete: nginx reverse proxy, PostgreSQL compose profile, improved Makefile. Phase 4-G (full PostgreSQL backend), Phase 3-F (Settings + Dashboard), Phase 3-A–3-E (full React UI), Phase 2 (API), and Phase 1 (CLI) are all complete. Phase 6 (Workspace / Company / Brand / Feature Template) is planned. See `docs/spec.md` for the full roadmap.
+**Phase 6-B complete** — DB schema extended: 8 new tables (workspaces, companies, brands, model_types, feature_templates, feature_template_items, feature_column_mappings, brand_required_items) + nullable workspace/company/brand context columns on 4 existing tables. Alembic migration upgrade/downgrade verified. 505 tests pass. Phase 6-C (API) is next. See `docs/spec.md` for the full roadmap.
 
 ## Prerequisites
 
@@ -1262,7 +1262,7 @@ fdam-ml-studio/
 | **Phase 5-A** ✅ | Docker Compose MVP: backend + frontend + healthchecks + Makefile |
 | **Phase 5-B** ✅ | Docker Compose 고도화: nginx reverse proxy, PostgreSQL compose profile, production hardening |
 | **Phase 6-A** ✅ | Workspace / Company / Brand / Feature Template 설계 문서 보완 (코드 변경 없음) |
-| **Phase 6-B** 📋 | DB 테이블 확장: 신규 8테이블 + 기존 4테이블 nullable 컬럼 추가 (Alembic 마이그레이션) |
+| **Phase 6-B** ✅ | DB 테이블 확장: 신규 8테이블 + 기존 4테이블 nullable 컬럼 추가 (Alembic 마이그레이션) |
 | **Phase 6-C** 📋 | Workspace / Company / Brand API (CRUD) |
 | **Phase 6-D** 📋 | Feature Template API (CRUD + 항목/컬럼 매핑 관리) |
 | **Phase 6-E** 📋 | React Workspace / Company / Brand UI |

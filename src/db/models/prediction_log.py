@@ -1,4 +1,4 @@
-"""SQLAlchemy ORM model for the ``prediction_logs`` table (Phase 4).
+"""SQLAlchemy ORM model for the ``prediction_logs`` table (Phase 4 / Phase 6-B).
 
 Mirrors :class:`~src.serving.prediction_logger.PredictionLogEntry`.
 The JSON backend (JSONL append) is NOT replaced in Phase 4-A; both coexist.
@@ -94,12 +94,36 @@ class PredictionLogORM(Base):
         doc="End-to-end inference latency in milliseconds.",
     )
 
+    # ── Phase 6-B: Workspace / Company / Brand context (all nullable) ─────
+    workspace_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc=(
+            "Workspace this prediction was made in. "
+            "NULL for predictions made before Phase 6-B (treated as 'default')."
+        ),
+    )
+    company_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc="Company context at inference time. No FK — logs outlive companies.",
+    )
+    brand_id: Mapped[str | None] = mapped_column(
+        String(64), nullable=True,
+        doc="Brand context at inference time. No FK — logs outlive brands.",
+    )
+    model_type_code: Mapped[str | None] = mapped_column(
+        String(100), nullable=True,
+        doc="Business model type at inference time. No FK — logs are append-only.",
+    )
+
     # ── Indexes ───────────────────────────────────────────────────────────
     __table_args__ = (
         Index("ix_prediction_logs_predicted_at", "predicted_at"),
         Index("ix_prediction_logs_model_name", "model_name"),
         Index("ix_prediction_logs_model_version", "model_name", "version"),
         Index("ix_prediction_logs_caller", "caller"),
+        # Phase 6-B: workspace / company / brand filter indexes
+        Index("ix_prediction_logs_workspace_id", "workspace_id"),
+        Index("ix_prediction_logs_company_brand", "company_id", "brand_id"),
     )
 
     def __repr__(self) -> str:  # pragma: no cover

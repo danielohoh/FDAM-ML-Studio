@@ -27,12 +27,24 @@ from src.config.settings import get_settings
 
 # ── Load all ORM models so metadata is fully populated ───────────────────────
 # Import order matters: Base must see all Table definitions before autogenerate.
+# Phase 4 models + Phase 6-B models must all be imported here so that
+# Base.metadata contains every table for autogenerate and migration tracking.
 from src.db.base import Base
 from src.db.models import (  # noqa: F401 — registers all table metadata
+    # Phase 6-B
+    BrandORM,
+    BrandRequiredItemORM,
+    CompanyORM,
+    # Phase 4
     DatasetORM,
+    FeatureColumnMappingORM,
+    FeatureTemplateItemORM,
+    FeatureTemplateORM,
+    ModelTypeORM,
     ModelVersionORM,
     PredictionLogORM,
     TrainingJobORM,
+    WorkspaceORM,
 )
 
 _settings = get_settings()
