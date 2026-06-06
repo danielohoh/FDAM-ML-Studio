@@ -11,11 +11,15 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.api.middleware import setup_cors
 from src.api.routers import (
+    brand_router,
+    company_router,
     dataset_router,
     health_router,
     model_router,
+    model_type_router,
     prediction_router,
     training_router,
+    workspace_router,
 )
 from src.api.schemas.common import ApiResponse
 from src.config.constants import APP_VERSION
@@ -34,7 +38,8 @@ def create_app() -> FastAPI:
         description=(
             "Internal ML platform API for FDAM. "
             "Supports dataset management, model training, versioned model registry, "
-            "and single-record / batch prediction serving."
+            "and single-record / batch prediction serving. "
+            "Phase 6-C adds Workspace / Company / Brand / ModelType management APIs."
         ),
         docs_url="/docs",
         redoc_url="/redoc",
@@ -48,11 +53,16 @@ def create_app() -> FastAPI:
     _register_exception_handlers(app)
 
     # 3) Routers
-    app.include_router(health_router)   # /health — unauthenticated
-    app.include_router(dataset_router)  # /datasets/* — auth via router-level dep
-    app.include_router(training_router) # /training/jobs/* — auth via router-level dep
-    app.include_router(model_router)      # /models/* — auth via router-level dep
-    app.include_router(prediction_router) # /predict/* — auth via router-level dep
+    app.include_router(health_router)      # /health — unauthenticated
+    app.include_router(dataset_router)     # /datasets/*
+    app.include_router(training_router)    # /training/jobs/*
+    app.include_router(model_router)       # /models/*
+    app.include_router(prediction_router)  # /predict/*
+    # Phase 6-C: Workspace / Company / Brand / ModelType management
+    app.include_router(workspace_router)   # /workspaces/*
+    app.include_router(company_router)     # /companies/* (includes /companies/{id}/brands)
+    app.include_router(brand_router)       # /brands/* (get + update individual brands)
+    app.include_router(model_type_router)  # /model-types/*
 
     return app
 
