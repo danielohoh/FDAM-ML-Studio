@@ -215,3 +215,31 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* ── Phase 6-G: workspace context section ── */
+.contextSection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.contextToggle {
+  font-size: var(--font-size-xs);
+  color: var(--color-gray-500);
+  background: none;
+  text-align: left;
+  padding: 4px 0;
+  cursor: pointer;
+  transition: color 0.12s ease;
+}
+.contextToggle:hover { color: var(--color-primary); }
+
+.contextFields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-gray-50);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+}

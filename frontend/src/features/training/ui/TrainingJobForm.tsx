@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useDatasets } from '@/features/datasets/hooks/useDatasets'
 import { useCreateTrainingJob } from '../hooks/useTraining'
+import { useFeatureTemplates, useFeatureItems } from '@/features/featureTemplates/hooks/useFeatureTemplates'
+import { getSelectedWorkspaceId } from '@/features/workspaces/ui/WorkspaceSwitcher'
 import {
   METRIC_LABEL,
   MODEL_LABEL,
@@ -30,6 +32,7 @@ function formatMetricValue(key: string, value: number): string {
 
 export function TrainingJobForm({ onJobCreated }: TrainingJobFormProps) {
   const { data: datasets, isLoading: datasetsLoading } = useDatasets()
+  const { data: templates } = useFeatureTemplates()
   const mutation = useCreateTrainingJob()
 
   // ── Form state ────────────────────────────────────────────────────────────
@@ -42,13 +45,33 @@ export function TrainingJobForm({ onJobCreated }: TrainingJobFormProps) {
   const [primaryMetric, setPrimaryMetric] = useState('')
   const [threshold, setThreshold] = useState('0.5')
   const [promote, setPromote] = useState(false)
+  // Phase 6-G: optional workspace context + template selector
+  const [templateId, setTemplateId] = useState('')
+  const [workspaceId] = useState(() => getSelectedWorkspaceId() || '')
+
+  // Load feature items when template is selected
+  const { data: templateItems } = useFeatureItems(templateId || null)
+  const selectedTemplate = templates?.find((t) => t.template_id === templateId) ?? null
+
+  // When a template is selected, auto-fill task and target (user can still override)
+  useEffect(() => {
+    if (selectedTemplate) {
+      setTask(selectedTemplate.task as TrainingTask)
+      if (selectedTemplate.target_column) {
+        setTarget(selectedTemplate.target_column)
+      }
+    }
+  }, [selectedTemplate])
 
   // Reset dependent fields when task changes
   useEffect(() => {
     setSelectedModels([])
     setPrimaryMetric('')
-    setTarget('')
-  }, [task])
+    // Only reset target if no template is actively filling it
+    if (!selectedTemplate) {
+      setTarget('')
+    }
+  }, [task]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const availableModels = TASK_MODELS[task]
   const availableMetrics = TASK_METRICS[task]
@@ -95,6 +118,9 @@ export function TrainingJobForm({ onJobCreated }: TrainingJobFormProps) {
             ? thresholdNum
             : undefined,
         promote,
+        // Phase 6-G: optional context
+        workspace_id: workspaceId || undefined,
+        template_id: templateId || undefined,
       },
       {
         onSuccess: (job) => {
@@ -203,6 +229,58 @@ export function TrainingJobForm({ onJobCreated }: TrainingJobFormProps) {
           <span className={styles.hint}>
             등록된 데이터셋이 없습니다. 먼저 데이터셋 화면에서 CSV를 업로드해 주세요.
           </span>
+        )}
+      </div>
+
+      {/* Phase 6-G: Feature Template selector */}
+      <div className={styles.field}>
+        <label className={styles.label}>변수 템플릿 (선택 사항)</label>
+        <select
+          className={styles.select}
+          value={templateId}
+          onChange={(e) => setTemplateId(e.target.value)}
+        >
+          <option value="">템플릿 없이 직접 설정</option>
+          {templates?.map((tmpl) => (
+            <option key={tmpl.template_id} value={tmpl.template_id}>
+              {tmpl.template_name} ({tmpl.task})
+            </option>
+          ))}
+        </select>
+        <span className={styles.hint}>
+          변수 템플릿을 선택하면 작업 유형과 타깃 컬럼이 자동으로 채워집니다.
+          직접 수정도 가능합니다.
+        </span>
+
+        {/* Show feature items hint when template is selected */}
+        {selectedTemplate && templateItems && templateItems.length > 0 && (
+          <div className={styles.templateHint}>
+            <p className={styles.templateHintTitle}>
+              📋 {selectedTemplate.template_name} — {templateItems.length}개 변수
+            </p>
+            <div className={styles.templateItems}>
+              {templateItems.slice(0, 8).map((item) => (
+                <span
+                  key={item.id}
+                  className={`${styles.templateItem} ${item.required_yn ? styles.templateItemRequired : ''}`}
+                  title={item.description ?? item.feature_name}
+                >
+                  {item.required_yn && <span className={styles.requiredDot}>*</span>}
+                  {item.feature_name}
+                </span>
+              ))}
+              {templateItems.length > 8 && (
+                <span className={styles.templateItemMore}>
+                  +{templateItems.length - 8}개
+                </span>
+              )}
+            </div>
+            {templateItems.some((i) => i.required_yn) && (
+              <p className={styles.templateHintWarning}>
+                * 표시: 필수 변수 — CSV에 해당 컬럼이 있는지 확인하세요.
+              </p>
+            )}
+          </div>
         )}
       </div>
 

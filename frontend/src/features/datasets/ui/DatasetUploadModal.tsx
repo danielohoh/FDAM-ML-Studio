@@ -5,6 +5,7 @@ import {
   type DatasetTask,
   type UploadPayload,
 } from '@/entities/dataset/model/types'
+import { getSelectedWorkspaceId } from '@/features/workspaces/ui/WorkspaceSwitcher'
 import { Spinner } from '@/shared/ui/States'
 import styles from './DatasetUploadModal.module.css'
 
@@ -19,6 +20,10 @@ export function DatasetUploadModal({ onClose }: DatasetUploadModalProps) {
   const [datasetName, setDatasetName] = useState('')
   const [task, setTask] = useState<DatasetTask>('classification')
   const [target, setTarget] = useState('')
+  // Phase 6-G: optional workspace context (defaults to selected workspace)
+  const [showContext, setShowContext] = useState(false)
+  const [workspaceId, setWorkspaceId] = useState(() => getSelectedWorkspaceId() || '')
+  const [templateId, setTemplateId] = useState('')
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const mutation = useUploadDataset()
@@ -84,6 +89,8 @@ export function DatasetUploadModal({ onClose }: DatasetUploadModalProps) {
       dataset_name: datasetName.trim(),
       task,
       target: task !== 'anomaly' ? target.trim() : undefined,
+      workspace_id: workspaceId.trim() || undefined,
+      template_id: templateId.trim() || undefined,
     }
 
     mutation.mutate(payload, {
@@ -196,6 +203,44 @@ export function DatasetUploadModal({ onClose }: DatasetUploadModalProps) {
                 ? '이상 감지는 타겟 컬럼 없이도 학습 가능합니다.'
                 : 'CSV에서 예측 대상 컬럼명을 입력하세요.'}
             </span>
+          </div>
+
+          {/* Phase 6-G: optional workspace context section */}
+          <div className={styles.contextSection}>
+            <button
+              type="button"
+              className={styles.contextToggle}
+              onClick={() => setShowContext((v) => !v)}
+            >
+              {showContext ? '▲' : '▼'} 워크스페이스 / 템플릿 연결 (선택 사항)
+            </button>
+            {showContext && (
+              <div className={styles.contextFields}>
+                <div className={styles.field}>
+                  <label className={styles.label}>워크스페이스 ID</label>
+                  <input
+                    className={styles.input}
+                    type="text"
+                    placeholder="예: default (비워두면 현재 워크스페이스 사용)"
+                    value={workspaceId}
+                    onChange={(e) => setWorkspaceId(e.target.value)}
+                  />
+                </div>
+                <div className={styles.field}>
+                  <label className={styles.label}>변수 템플릿 ID</label>
+                  <input
+                    className={styles.input}
+                    type="text"
+                    placeholder="예: tmpl_sales_v1 (선택 사항)"
+                    value={templateId}
+                    onChange={(e) => setTemplateId(e.target.value)}
+                  />
+                  <span className={styles.hint}>
+                    변수 템플릿을 연결하면 학습 화면에서 컬럼 매핑을 활용할 수 있습니다.
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Mutation error */}

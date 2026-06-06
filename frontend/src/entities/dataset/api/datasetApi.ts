@@ -36,6 +36,13 @@ export async function uploadDataset(payload: UploadPayload): Promise<DatasetDeta
   fd.append('dataset_name', payload.dataset_name)
   fd.append('task', payload.task)
   if (payload.target) fd.append('target', payload.target)
+  // Phase 6-G: optional workspace context fields
+  if (payload.workspace_id) fd.append('workspace_id', payload.workspace_id)
+  if (payload.company_id) fd.append('company_id', payload.company_id)
+  if (payload.brand_id) fd.append('brand_id', payload.brand_id)
+  if (payload.dataset_type) fd.append('dataset_type', payload.dataset_type)
+  if (payload.model_type_code) fd.append('model_type_code', payload.model_type_code)
+  if (payload.template_id) fd.append('template_id', payload.template_id)
 
   const r = await apiClient.post<ApiResponse<DatasetDetail>>(
     '/datasets/upload',

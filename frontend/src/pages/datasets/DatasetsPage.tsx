@@ -86,27 +86,41 @@ export default function DatasetsPage() {
                 hoverable
                 onClick={() => setSelectedId(ds.dataset_id)}
               >
-                <div className={styles.datasetCard}>
-                  <div className={styles.cardTop}>
-                    <span className={styles.cardName}>{ds.dataset_name}</span>
-                    <span className={styles.cardArrow}>→</span>
-                  </div>
-                  <span className={styles.cardId}>{ds.dataset_id}</span>
-                  <div className={styles.cardMeta}>
-                    <span className={styles.metaItem}>
-                      📊 {ds.row_count.toLocaleString()} 행
-                    </span>
-                    <span className={styles.metaDivider}>·</span>
-                    <span className={styles.metaItem}>
-                      {ds.column_count} 열
-                    </span>
-                    <span className={styles.metaDivider}>·</span>
-                    <span className={styles.metaItem}>
-                      {ds.source_type.toUpperCase()}
-                    </span>
-                  </div>
-                  <span className={styles.cardDate}>{formatDate(ds.created_at)}</span>
-                </div>
+                 <div className={styles.datasetCard}>
+                   <div className={styles.cardTop}>
+                     <span className={styles.cardName}>{ds.dataset_name}</span>
+                     <span className={styles.cardArrow}>→</span>
+                   </div>
+                   <span className={styles.cardId}>{ds.dataset_id}</span>
+                   <div className={styles.cardMeta}>
+                     <span className={styles.metaItem}>
+                       📊 {ds.row_count.toLocaleString()} 행
+                     </span>
+                     <span className={styles.metaDivider}>·</span>
+                     <span className={styles.metaItem}>
+                       {ds.column_count} 열
+                     </span>
+                     <span className={styles.metaDivider}>·</span>
+                     <span className={styles.metaItem}>
+                       {ds.source_type.toUpperCase()}
+                     </span>
+                   </div>
+                   {/* Phase 6-G: context badges */}
+                   {(ds.workspace_id || ds.template_id || ds.model_type_code) && (
+                     <div className={styles.contextBadges}>
+                       {ds.workspace_id && (
+                         <span className={styles.ctxBadge} title="워크스페이스">🏢 {ds.workspace_id}</span>
+                       )}
+                       {ds.template_id && (
+                         <span className={styles.ctxBadge} title="변수 템플릿">📋 {ds.template_id}</span>
+                       )}
+                       {ds.model_type_code && (
+                         <span className={styles.ctxBadge} title="모델 타입">🔖 {ds.model_type_code}</span>
+                       )}
+                     </div>
+                   )}
+                   <span className={styles.cardDate}>{formatDate(ds.created_at)}</span>
+                 </div>
               </Card>
             ))}
           </div>

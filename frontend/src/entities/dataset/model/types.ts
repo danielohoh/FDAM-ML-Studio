@@ -1,6 +1,16 @@
-// Dataset domain types — mirrors Phase 2-B-1 backend response schemas exactly.
+// Dataset domain types — mirrors Phase 2-B-1 + Phase 6-G backend response schemas.
 
-export interface DatasetListItem {
+// Phase 6-G: optional workspace context fields shared by list + detail views
+export interface DatasetContextFields {
+  workspace_id?: string | null
+  company_id?: string | null
+  brand_id?: string | null
+  dataset_type?: string | null
+  model_type_code?: string | null
+  template_id?: string | null
+}
+
+export interface DatasetListItem extends DatasetContextFields {
   dataset_id: string       // "ds_20260603_0001"
   dataset_name: string
   source_type: string      // "csv"
@@ -34,6 +44,13 @@ export interface UploadPayload {
   dataset_name: string
   task: DatasetTask
   target?: string
+  // Phase 6-G: optional workspace context
+  workspace_id?: string
+  company_id?: string
+  brand_id?: string
+  dataset_type?: string
+  model_type_code?: string
+  template_id?: string
 }
 
 export const TASK_LABEL: Record<DatasetTask, string> = {

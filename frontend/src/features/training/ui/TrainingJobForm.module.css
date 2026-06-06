@@ -346,3 +346,58 @@
 .resetButton:hover {
   background: var(--color-gray-200);
 }
+
+/* ── Phase 6-G: Feature Template hint ── */
+.templateHint {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-primary-light, #eff6ff);
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--color-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.templateHintTitle {
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-gray-800);
+}
+
+.templateItems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.templateItem {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  background: var(--color-gray-100);
+  color: var(--color-gray-600);
+}
+
+.templateItemRequired {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.requiredDot {
+  color: var(--color-danger);
+  font-weight: bold;
+  margin-right: 2px;
+}
+
+.templateItemMore {
+  font-size: 11px;
+  padding: 1px 6px;
+  color: var(--color-gray-400);
+}
+
+.templateHintWarning {
+  font-size: 11px;
+  color: var(--color-gray-500);
+  font-style: italic;
+}

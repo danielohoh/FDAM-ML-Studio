@@ -43,6 +43,12 @@ export interface TrainingJobDetail {
   result_model_name: string | null
   result_version: string | null
   metrics_summary: MetricsSummary | null
+  // Phase 6-G: optional workspace context
+  workspace_id?: string | null
+  company_id?: string | null
+  brand_id?: string | null
+  model_type_code?: string | null
+  template_id?: string | null
 }
 
 // ── POST /training/jobs request body ─────────────────────────────────────────
@@ -55,6 +61,12 @@ export interface TrainingJobRequest {
   primary_metric?: string
   threshold?: number
   promote?: boolean
+  // Phase 6-G: optional workspace context
+  workspace_id?: string
+  company_id?: string
+  brand_id?: string
+  model_type_code?: string
+  template_id?: string
 }
 
 // ── Status display helpers ────────────────────────────────────────────────────
