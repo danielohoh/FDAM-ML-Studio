@@ -278,3 +278,65 @@ def test_auth_required_when_enabled(client_auth_enabled: TestClient) -> None:
     r = client_auth_enabled.get("/datasets")
     assert r.status_code == 401
     assert r.headers.get("WWW-Authenticate") == "APIKey"
+
+
+# ── Phase 6-G: workspace context fields ───────────────────────────────────────
+
+
+def test_upload_with_workspace_id(client: TestClient) -> None:
+    """Dataset upload with workspace_id stores it in the response."""
+    import io
+    r = client.post(
+        "/datasets/upload",
+        files={"file": ("ws_test.csv", io.BytesIO(SAMPLE_CSV), "text/csv")},
+        data={
+            "dataset_name": "ws_test",
+            "task": "classification",
+            "target": "target",
+            "workspace_id": "ws_alpha",
+            "template_id": "tmpl_sales_v1",
+        },
+    )
+    assert r.status_code == 201
+    body = r.json()
+    assert body["success"] is True
+    data = body["data"]
+    # Workspace context round-trips through the response
+    assert data.get("workspace_id") == "ws_alpha"
+    assert data.get("template_id") == "tmpl_sales_v1"
+
+
+def test_upload_without_workspace_still_works(client: TestClient) -> None:
+    """Existing uploads without workspace_id still succeed (backward compat)."""
+    r = _post_csv(client)
+    assert r.status_code == 201
+    body = r.json()
+    assert body["success"] is True
+    # workspace_id is absent or None — backward compat
+    data = body["data"]
+    assert data.get("workspace_id") is None
+
+
+def test_list_datasets_includes_context_fields(client: TestClient) -> None:
+    """GET /datasets list response includes optional Phase 6-G context fields."""
+    import io
+    # Upload a dataset with workspace context
+    client.post(
+        "/datasets/upload",
+        files={"file": ("ctx_test.csv", io.BytesIO(SAMPLE_CSV), "text/csv")},
+        data={
+            "dataset_name": "ctx_ds",
+            "task": "classification",
+            "target": "target",
+            "workspace_id": "ws_beta",
+            "model_type_code": "sales_drop",
+        },
+    )
+    r = client.get("/datasets")
+    assert r.status_code == 200
+    items = r.json()["data"]
+    assert len(items) >= 1
+    ctx_ds = next((d for d in items if d["dataset_name"] == "ctx_ds"), None)
+    assert ctx_ds is not None
+    assert ctx_ds["workspace_id"] == "ws_beta"
+    assert ctx_ds["model_type_code"] == "sales_drop"

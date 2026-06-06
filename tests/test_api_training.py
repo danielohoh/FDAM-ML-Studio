@@ -508,3 +508,41 @@ def test_create_job_invalid_task_fails(client: TestClient) -> None:
     )
     assert r.status_code == 422
     assert r.json()["success"] is False
+
+
+# ── Phase 6-G: workspace / template context fields ────────────────────────────
+
+
+def test_training_request_accepts_workspace_context(client: TestClient) -> None:
+    """POST /training/jobs with workspace_id/template_id returns 404 (dataset not found),
+    NOT 422 — proving the new optional fields are accepted by the schema."""
+    r = client.post(
+        "/training/jobs",
+        json={
+            "dataset_id": "ds_nonexistent_9999",
+            "model_name": "ws_context_model",
+            "task": "classification",
+            "target": "label",
+            "workspace_id": "ws_alpha",
+            "template_id": "tmpl_sales_v1",
+            "model_type_code": "sales_drop",
+        },
+    )
+    # 404 means the new fields were accepted; 422 would mean schema rejection
+    assert r.status_code == 404
+    assert r.json()["success"] is False
+
+
+def test_training_without_context_still_works(client: TestClient) -> None:
+    """POST /training/jobs without optional context fields still returns 404 (backward compat)."""
+    r = client.post(
+        "/training/jobs",
+        json={
+            "dataset_id": "ds_nonexistent_backward",
+            "model_name": "compat_model",
+            "task": "classification",
+            "target": "label",
+        },
+    )
+    # 404 = dataset not found; backward-compat request is schema-valid
+    assert r.status_code == 404
