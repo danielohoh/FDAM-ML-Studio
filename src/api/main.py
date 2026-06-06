@@ -14,6 +14,7 @@ from src.api.routers import (
     brand_router,
     company_router,
     dataset_router,
+    feature_template_router,
     health_router,
     model_router,
     model_type_router,
@@ -59,10 +60,12 @@ def create_app() -> FastAPI:
     app.include_router(model_router)       # /models/*
     app.include_router(prediction_router)  # /predict/*
     # Phase 6-C: Workspace / Company / Brand / ModelType management
-    app.include_router(workspace_router)   # /workspaces/*
-    app.include_router(company_router)     # /companies/* (includes /companies/{id}/brands)
-    app.include_router(brand_router)       # /brands/* (get + update individual brands)
-    app.include_router(model_type_router)  # /model-types/*
+    app.include_router(workspace_router)        # /workspaces/*
+    app.include_router(company_router)          # /companies/* + /companies/{id}/brands
+    app.include_router(brand_router)            # /brands/*
+    app.include_router(model_type_router)       # /model-types/*
+    # Phase 6-D: Feature Template management
+    app.include_router(feature_template_router) # /feature-templates/*
 
     return app
 
