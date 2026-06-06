@@ -6,7 +6,7 @@ FDAM ML Studio is a general-purpose ML model builder for FDAM developers and dat
 
 ## Status
 
-**Phase 6-H complete** — 사입 의심 패턴 탐지 PoC: `sample_procurement_risk.csv` (500행, 21컬럼, ~14% 양성), Feature Template (`procurement_risk_template`), PoC 픽스처 설정 스크립트 (`scripts/setup_poc_fixtures.py`), 문서 (`docs/procurement_risk_poc.md`) 생성. Phase 6-G는 Workspace/Template 컨텍스트를 Dataset/Training/Model에 선택적 연결. See `docs/workspace_feature_template_plan.md` for the full roadmap.
+**Phase 6-I complete** — FDAM Spring 서비스 연동 설계 완료: `docs/fdam_spring_integration_plan.md`에 전체 API 계약, Spring DTO 8종, RestClient/WebClient 구현 예시, DB 설계, 화면 연동 후보, 보안 정책, PoC 로드맵 포함. **실제 Spring 코드 구현은 별도 프담 백엔드 프로젝트에서 진행.** Phase 6-H는 사입 의심 패턴 탐지 PoC (`procurement_risk_detector` 모델). See `docs/fdam_spring_integration_plan.md` for the full integration design.
 
 ## Prerequisites
 
@@ -961,6 +961,41 @@ frontend/src/
 | `/settings` | 설정 (API URL, API Key, 연결 테스트) | ✅ Phase 3-F |
 | `/feature-templates` | 변수 템플릿 관리 (템플릿 CRUD, 변수 항목, 컬럼 매핑, 자동 매핑) | ✅ Phase 6-F |
 
+### Spring 서비스 연동 (Phase 6-I)
+
+FDAM ML Studio를 프담 Spring 서비스에서 호출하는 연동 설계가 완료되었습니다.
+설계 문서: [`docs/fdam_spring_integration_plan.md`](docs/fdam_spring_integration_plan.md)
+
+**핵심 연동 API:**
+
+| API | 용도 |
+|-----|------|
+| `GET /health` | 서버 상태 확인 (인증 불필요) |
+| `POST /predict/{model_name}` | 단건 JSON 예측 |
+| `POST /predict/{model_name}/batch` | 배치 CSV 예측 |
+| `GET /models` | 모델 목록 조회 |
+| `GET /feature-templates/{id}` | 컬럼 매핑 참조 |
+
+**첫 PoC 권장 순서:**
+1. **매출 하락 예측** (`sales_drop_predictor`) — 데이터 가용성 높음, 표현 직관적
+2. **사입 의심 패턴 탐지** (`procurement_risk_detector`) — 본사 물류 DB 연결 후 착수
+
+> ⚠️ **사입 관련 표현 주의**: "사입 확정", "사입 적발" 사용 금지. "본사 물류 구매 점검 필요", "사입 의심 패턴" 표현 사용.
+
+**Spring 의존성 추가:**
+```gradle
+dependencies {
+    // RestClient: Spring Boot 3.2+ 내장 (별도 불필요)
+    implementation 'org.springframework.retry:spring-retry'
+    implementation 'org.springframework.boot:spring-boot-starter-aop'
+    implementation 'org.apache.httpcomponents.client5:httpclient5'
+}
+```
+
+**실제 Spring 구현은 별도 프담 백엔드 프로젝트에서 진행.**
+
+---
+
 ### 사입 의심 패턴 탐지 PoC 사용법 (Phase 6-H)
 
 ```bash
@@ -1310,6 +1345,6 @@ fdam-ml-studio/
 | **Phase 6-F** ✅ | React Feature Template UI — /feature-templates, Feature Items CRUD, Column Mappings CRUD, Auto-map |
 | **Phase 6-G** ✅ | Workspace/Company/Brand/Template 컨텍스트를 Dataset/Training/Model에 선택적 연결 (기존 API 완전 호환) |
 | **Phase 6-H** ✅ | 사입 의심 패턴 탐지 PoC — 샘플 데이터, Feature Template, 픽스처 스크립트, PoC 문서 |
-| **Phase 6-I** 📋 | FDAM Spring 서비스 연동 + AI dashboard |
+| **Phase 6-I** ✅ | FDAM Spring 서비스 연동 설계 완료 — API 계약, DTO 8종, Spring Client 코드 예시, DB 설계, 보안 정책 (구현은 별도 프담 백엔드 프로젝트) |
 
 Refer to `docs/spec.md` for the authoritative specification.
