@@ -1867,3 +1867,80 @@ Phase 6-D에서 만든 14개 백엔드 API를 그대로 사용하며, 기존 화
 - 선택한 template_id를 학습 Job 생성 시 전달
 - 데이터셋 업로드 시 template의 feature_items 기반 컬럼 검증
 - Workspace 필터를 Dataset/Training/Model/Prediction 화면에 적용 (선택적)
+
+---
+
+## Phase 6-G 구현 노트 (완료)
+
+### 개요
+
+기존 Dataset / Training / Model 흐름에 Workspace / Company / Brand / ModelType / FeatureTemplate 컨텍스트를 선택적으로 연결했다.
+기존 API 응답 구조는 변경하지 않았으며, workspace 없이도 기존 방식 그대로 동작한다.
+
+### 변경 원칙
+
+- 모든 신규 필드는 `Optional` (백엔드 dataclass에서 `field(default=None)`)
+- 기존 JSON 파일 (datasets.json, training_jobs.json, model_registry.json)은 그대로 로드 가능
+- 기존 API 요청에 새 필드를 보내지 않아도 완벽하게 동작
+
+### 변경된 백엔드 파일
+
+| 파일 | 변경 내용 |
+|------|-----------|
+| `src/datasets/registry.py` | `DatasetRecord`에 6개 optional 필드 추가; `register_dataset()`에 context kwargs 추가 |
+| `src/jobs/job_registry.py` | `TrainingJobRecord`에 5개 optional 필드 추가; `create_job()`에 context kwargs 추가 |
+| `src/registry/model_registry.py` | `ModelRecord`에 6개 optional 필드 추가 |
+| `src/registry/model_saver.py` | `save_model()`에 context kwargs 추가; `ModelRecord` 생성 시 전달 |
+| `src/api/schemas/datasets.py` | `DatasetListItemResponse`, `DatasetDetailResponse`에 optional 필드 추가 |
+| `src/api/schemas/training.py` | `TrainingJobRequest`, `TrainingJobDetailResponse`에 optional 필드 추가 |
+| `src/api/routers/datasets.py` | `upload_dataset()`에 optional Form 필드 추가; `_record_to_list_item()` 업데이트 |
+| `src/api/services/training_service.py` | `create_job()`, `save_model()` 호출 시 context 전달 |
+| `src/repositories/json/dataset_json_repo.py` | `register()` 서명 업데이트 |
+| `src/repositories/json/training_job_json_repo.py` | `create_job()` 서명 업데이트 |
+| `src/repositories/dataset_repo.py` | Protocol `register()` 서명 업데이트 |
+| `src/repositories/training_job_repo.py` | Protocol `create_job()` 서명 업데이트 |
+| `src/repositories/postgres/dataset_pg_repo.py` | `register()` 서명 + `_orm_to_record()` 업데이트 |
+| `src/repositories/postgres/training_job_pg_repo.py` | `create_job()` 서명 + `_orm_to_record()` 업데이트 |
+
+### 변경된 프론트엔드 파일
+
+| 파일 | 변경 내용 |
+|------|-----------|
+| `frontend/src/entities/dataset/model/types.ts` | `DatasetContextFields` interface 추가; `DatasetListItem` + `UploadPayload` 확장 |
+| `frontend/src/entities/dataset/api/datasetApi.ts` | `uploadDataset()` - optional context fields를 FormData에 추가 |
+| `frontend/src/entities/training/model/types.ts` | `TrainingJobRequest`, `TrainingJobDetail`에 optional context 필드 추가 |
+| `frontend/src/features/datasets/ui/DatasetUploadModal.tsx` | 워크스페이스/템플릿 선택 collapsible 섹션 추가 (기본값: 현재 워크스페이스) |
+| `frontend/src/features/datasets/ui/DatasetUploadModal.module.css` | context 섹션 CSS 추가 |
+| `frontend/src/features/training/ui/TrainingJobForm.tsx` | Feature Template selector 추가; 선택 시 task/target 자동 채움; feature items 안내 표시 |
+| `frontend/src/features/training/ui/TrainingJobForm.module.css` | template hint CSS 추가 |
+| `frontend/src/pages/datasets/DatasetsPage.tsx` | 데이터셋 카드에 workspace/template/model_type 배지 표시 |
+| `frontend/src/pages/datasets/DatasetsPage.module.css` | context badge CSS 추가 |
+
+### 추가된 테스트
+
+| 테스트 | 설명 |
+|--------|------|
+| `test_upload_with_workspace_id` | workspace_id + template_id로 업로드 시 응답에 포함 확인 |
+| `test_upload_without_workspace_still_works` | 기존 방식 (workspace 없음) 정상 동작 확인 (backward compat) |
+| `test_list_datasets_includes_context_fields` | 목록 응답에 context 필드 포함 확인 |
+| `test_training_request_accepts_workspace_context` | Training API가 workspace/template 필드 허용 확인 |
+| `test_training_without_context_still_works` | 기존 방식 학습 요청 정상 동작 확인 (backward compat) |
+
+### 검증 항목
+
+- [x] `ruff check src tests` 통과
+- [x] `npm run build` 통과 (TypeScript 에러 없음)
+- [x] 신규 테스트 5개 통과
+- [x] 기존 API 테스트 101개 통과 (regression 없음)
+- [x] 기존 repository/dataset 테스트 110개 통과
+- [x] Dataset upload — workspace 없이 동작
+- [x] Dataset upload — workspace_id + template_id 포함 시 응답에 반영
+- [x] Training form — Feature Template 선택 시 task/target 자동 채움
+- [x] Training form — template 없이 기존 방식 그대로 동작
+- [x] Dataset 카드 — workspace/template 배지 표시 (있을 때만)
+
+### Phase 6-H에서 할 일
+
+- 사입 예측 PoC (브랜드별 필수 품목 기반)
+- 브랜드 필수 품목(brand_required_items)을 활용한 사입 예측 파이프라인
+- FDAM Spring 서비스 연동 준비

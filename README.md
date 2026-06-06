@@ -6,7 +6,7 @@ FDAM ML Studio is a general-purpose ML model builder for FDAM developers and dat
 
 ## Status
 
-**Phase 6-F complete** — React Feature Template management UI (/feature-templates): 2-panel layout with template list, detail card, Feature Items tab (CRUD), Column Mappings tab (CRUD + auto-map). Phase 6-E added Workspace/Company/Brand React UI. Phase 6-D added Feature Template CRUD + Items + Column Mappings + Auto-map APIs (14 endpoints). Phase 6-C added Workspace/Company/Brand/ModelType APIs (17 endpoints). Phase 6-B DB schema extended: 8 new tables. Alembic migration upgrade/downgrade verified. 607 tests pass. Phase 6-G (Training에 Template 선택) is next. See `docs/spec.md` for the full roadmap.
+**Phase 6-G complete** — Workspace / Company / Brand / ModelType / FeatureTemplate context selectively connected to Dataset upload, Training job creation, and Model saving. Dataset upload form accepts optional workspace_id/template_id context. Training form adds Feature Template selector with auto-fill (task/target/feature items). Dataset cards show context badges. Phase 6-F added React Feature Template UI. Phase 6-E added Workspace/Company/Brand React UI. Phase 6-D added 14 Feature Template API endpoints. 621 tests pass. See `docs/spec.md` for the full roadmap.
 
 ## Prerequisites
 
@@ -1268,7 +1268,7 @@ fdam-ml-studio/
 | **Phase 6-D** ✅ | Feature Template API (CRUD + 항목/컬럼 매핑 관리 + auto-map) — 14 endpoints, 607 tests pass |
 | **Phase 6-E** ✅ | React Workspace / Company / Brand UI — WorkspaceSwitcher + 2 pages (/workspace, /companies) |
 | **Phase 6-F** ✅ | React Feature Template UI — /feature-templates, Feature Items CRUD, Column Mappings CRUD, Auto-map |
-| **Phase 6-G** 📋 | Dataset / Training / Model / Prediction에 Workspace 적용 (기존 API 호환 유지) |
+| **Phase 6-G** ✅ | Workspace/Company/Brand/Template 컨텍스트를 Dataset/Training/Model에 선택적 연결 (기존 API 완전 호환) |
 | **Phase 6-H** 📋 | 사입 예측 템플릿 PoC (브랜드별 필수 품목 기반) |
 | **Phase 6-I** 📋 | FDAM Spring 서비스 연동 + AI dashboard |
 
