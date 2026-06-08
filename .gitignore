@@ -75,3 +75,4 @@ catboost_info/
 
 # Tool / automation artifacts
 .playwright-mcp/
+ml_test_initial.png
